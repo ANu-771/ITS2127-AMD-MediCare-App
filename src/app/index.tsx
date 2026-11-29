@@ -1,98 +1,164 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
+/**
+ * MediCare+ Entry Screen
+ * Welcome & Onboarding screen guiding users to Authentication or Dashboard
+ */
+
+import React from 'react';
+import { View, Text, StyleSheet, Image } from 'react-native';
+import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { Colors } from '@/constants/theme/colors';
+import { Typography } from '@/constants/theme/typography';
+import { Spacing } from '@/constants/theme/spacing';
+import { BorderRadius } from '@/constants/theme/borderRadius';
+import { Button } from '@/components/common/Button';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+export default function EntryScreen() {
+  const router = useRouter();
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+    <SafeAreaView style={styles.container}>
+      <View style={styles.content}>
+        {/* Brand Icon & Heading */}
+        <View style={styles.brandContainer}>
+          <View style={styles.iconCircle}>
+            <Ionicons name="medkit" size={48} color={Colors.primary} />
+          </View>
+          <Text style={styles.brandTitle}>MediCare<Text style={styles.plusSign}>+</Text></Text>
+          <Text style={styles.tagline}>Your Health, Your Care.</Text>
+        </View>
 
-export default function HomeScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+        {/* Feature Highlights */}
+        <View style={styles.featuresContainer}>
+          <View style={styles.featureItem}>
+            <View style={styles.featureIcon}>
+              <Ionicons name="notifications-outline" size={20} color={Colors.primary} />
+            </View>
+            <View style={styles.featureTextContainer}>
+              <Text style={styles.featureTitle}>Medicine Reminders</Text>
+              <Text style={styles.featureSubtitle}>Never miss a dose with automated scheduled alerts.</Text>
+            </View>
+          </View>
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
+          <View style={styles.featureItem}>
+            <View style={styles.featureIcon}>
+              <Ionicons name="heart-outline" size={20} color={Colors.primary} />
+            </View>
+            <View style={styles.featureTextContainer}>
+              <Text style={styles.featureTitle}>Vitals Tracking</Text>
+              <Text style={styles.featureSubtitle}>Log blood pressure, glucose, and health trends.</Text>
+            </View>
+          </View>
 
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
+          <View style={styles.featureItem}>
+            <View style={styles.featureIcon}>
+              <Ionicons name="document-text-outline" size={20} color={Colors.primary} />
+            </View>
+            <View style={styles.featureTextContainer}>
+              <Text style={styles.featureTitle}>Clinical PDF Reports</Text>
+              <Text style={styles.featureSubtitle}>Export printable health summaries for doctor visits.</Text>
+            </View>
+          </View>
+        </View>
+
+        {/* Navigation Action Buttons */}
+        <View style={styles.actionContainer}>
+          <Button
+            title="Get Started (Sign In)"
+            onPress={() => router.push('/(auth)/login' as any)}
+            variant="primary"
+            size="lg"
+            icon={<Ionicons name="log-in-outline" size={20} color={Colors.text.inverse} />}
           />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
+          <Button
+            title="View Dashboard (Demo)"
+            onPress={() => router.replace('/(tabs)' as any)}
+            variant="outline"
+            size="lg"
+            icon={<Ionicons name="home-outline" size={20} color={Colors.primaryDark} />}
           />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+        </View>
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: Colors.background,
+  },
+  content: {
+    flex: 1,
+    paddingHorizontal: Spacing.xxl,
+    justifyContent: 'space-between',
+    paddingVertical: Spacing.xl,
+  },
+  brandContainer: {
+    alignItems: 'center',
+    marginTop: Spacing.xl,
+  },
+  iconCircle: {
+    width: 96,
+    height: 96,
+    borderRadius: BorderRadius.full,
+    backgroundColor: Colors.primaryUltraLight,
+    borderWidth: 2,
+    borderColor: Colors.primaryMuted,
+    alignItems: 'center',
     justifyContent: 'center',
+    marginBottom: Spacing.lg,
+  },
+  brandTitle: {
+    fontSize: Typography.fontSizes.xxxl,
+    fontWeight: Typography.fontWeights.bold,
+    color: Colors.text.primary,
+    letterSpacing: -0.5,
+  },
+  plusSign: {
+    color: Colors.primary,
+  },
+  tagline: {
+    fontSize: Typography.fontSizes.base,
+    color: Colors.text.secondary,
+    marginTop: Spacing.xs,
+  },
+  featuresContainer: {
+    gap: Spacing.lg,
+    marginVertical: Spacing.xl,
+  },
+  featureItem: {
     flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
     alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
+    backgroundColor: Colors.surfaceSubtle,
+    padding: Spacing.md,
+    borderRadius: BorderRadius.md,
   },
-  heroSection: {
+  featureIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: BorderRadius.full,
+    backgroundColor: Colors.primaryUltraLight,
     alignItems: 'center',
     justifyContent: 'center',
+    marginRight: Spacing.md,
+  },
+  featureTextContainer: {
     flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
   },
-  title: {
-    textAlign: 'center',
+  featureTitle: {
+    fontSize: Typography.fontSizes.sm,
+    fontWeight: Typography.fontWeights.semiBold,
+    color: Colors.text.primary,
   },
-  code: {
-    textTransform: 'uppercase',
+  featureSubtitle: {
+    fontSize: Typography.fontSizes.xs,
+    color: Colors.text.secondary,
+    marginTop: 2,
   },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+  actionContainer: {
+    gap: Spacing.md,
+    marginBottom: Spacing.md,
   },
 });
