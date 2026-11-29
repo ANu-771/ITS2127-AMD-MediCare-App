@@ -38,11 +38,12 @@ export const reportService = {
         <body>
           <div class="header">
             <h1 class="title">MediCare+ Clinical Health Summary</h1>
-            <p class="subtitle">Your Health, Your Care. • Generated on ${data.generatedDate}</p>
+            <p class="subtitle">Your Health, Your Care. • Sri Lanka (Asia/Colombo) • Generated on ${data.generatedDate}</p>
           </div>
           <div class="section">
             <h3>Patient Information</h3>
             <p><strong>Name:</strong> ${data.patientName}</p>
+            <p><strong>Country / Region:</strong> Sri Lanka</p>
           </div>
           <div class="section card">
             <h3>Medication Adherence Overview</h3>
@@ -52,6 +53,10 @@ export const reportService = {
           <div class="section">
             <h3>Recent Vitals Record</h3>
             <p>${data.latestVitalsSummary}</p>
+          </div>
+          <div class="section" style="border-top: 1px solid #E2E8F0; padding-top: 12px; font-size: 11px; color: #64748B;">
+            <p><strong>Emergency:</strong> Dial 1990 for Suwa Seriya Pre-Hospital Ambulance Service.</p>
+            <p><em>Notice: This summary is generated from patient-recorded data for clinical consultation. It does not replace formal laboratory diagnostic reports.</em></p>
           </div>
         </body>
       </html>

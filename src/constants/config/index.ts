@@ -1,12 +1,16 @@
 /**
  * Application-wide configuration and defaults
+ * Configured with Sri Lankan Healthcare localization (DD/MM/YYYY, LKR, +94, Asia/Colombo)
  */
+
+import { LocaleConfig } from '../localization';
 
 export const AppConfig = {
   name: 'MediCare+',
   tagline: 'Your Health, Your Care.',
   version: '1.0.0',
-  supportEmail: 'support@medicareplus.app',
+  supportEmail: 'support@medicareplus.lk',
+  locale: LocaleConfig,
   defaultRefillThreshold: 5,
   defaultNotificationLeadTimeMinutes: 120, // 2 hours
   maxPrescriptionUploadSizeBytes: 5 * 1024 * 1024, // 5MB
@@ -30,3 +34,5 @@ export const AppConfig = {
     },
   },
 } as const;
+
+export * from '../localization';

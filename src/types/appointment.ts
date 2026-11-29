@@ -28,6 +28,8 @@ export interface Appointment {
   status: AppointmentStatus;
   reason: string;
   notes?: string;
+  consultationFeeLkr?: number;
+  roomNumber?: string;
   reminderMinutesBefore: number;
   createdAt?: string;
   updatedAt?: string;
