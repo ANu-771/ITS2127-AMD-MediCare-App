@@ -37,8 +37,8 @@ export default function MedicinesScreen() {
           <View style={styles.bannerRow}>
             <Ionicons name="alert-circle" size={24} color={Colors.status.warning} />
             <View style={styles.bannerText}>
-              <Text style={styles.bannerTitle}>Refill Needed Soon</Text>
-              <Text style={styles.bannerSubtitle}>Metformin has only 4 tablets remaining.</Text>
+              <Text style={styles.bannerTitle}>Refill Needed Soon (Sri Lanka)</Text>
+              <Text style={styles.bannerSubtitle}>Metformin 850mg has only 4 tablets remaining. (Approx. Rs. 380)</Text>
             </View>
           </View>
         </Card>
@@ -59,7 +59,7 @@ export default function MedicinesScreen() {
           </View>
           <View style={styles.medFooter}>
             <Badge label="In Stock: 18 pills" variant="success" />
-            <Text style={styles.prescribedBy}>Dr. Robert Smith</Text>
+            <Text style={styles.prescribedBy}>Dr. K. L. Wickramasinghe (NHSL)</Text>
           </View>
         </Card>
 
@@ -76,7 +76,7 @@ export default function MedicinesScreen() {
           </View>
           <View style={styles.medFooter}>
             <Badge label="Low Stock: 4 pills" variant="warning" />
-            <Text style={styles.prescribedBy}>Dr. Samantha Perera</Text>
+            <Text style={styles.prescribedBy}>Dr. S. K. Pathirana (Lanka Hospitals)</Text>
           </View>
         </Card>
 
@@ -93,7 +93,7 @@ export default function MedicinesScreen() {
           </View>
           <View style={styles.medFooter}>
             <Badge label="In Stock: 24 pills" variant="success" />
-            <Text style={styles.prescribedBy}>Dr. Samantha Perera</Text>
+            <Text style={styles.prescribedBy}>Dr. V. Sivakumar (TH Jaffna)</Text>
           </View>
         </Card>
       </ScrollView>

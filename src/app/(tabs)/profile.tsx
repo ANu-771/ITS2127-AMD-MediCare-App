@@ -15,10 +15,12 @@ import { Card } from '@/components/common/Card';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { useAuthStore } from '@/stores/authStore';
+import { SamplePatients, SriLankanEmergencyContacts } from '@/constants/localization';
 
 export default function ProfileScreen() {
   const router = useRouter();
   const { user, logout } = useAuthStore();
+  const patient = user || SamplePatients.primary;
 
   const handleSignOut = () => {
     Alert.alert('Sign Out', 'Are you sure you want to sign out of MediCare+?', [
@@ -48,13 +50,13 @@ export default function ProfileScreen() {
             </TouchableOpacity>
           </View>
 
-          <Text style={styles.userName}>{user?.fullName || 'Jane Doe'}</Text>
-          <Text style={styles.userEmail}>{user?.email || 'patient@medicareplus.app'}</Text>
+          <Text style={styles.userName}>{patient.fullName}</Text>
+          <Text style={styles.userEmail}>{patient.email}</Text>
 
           <View style={styles.quickTagsRow}>
-            <Badge label={`Blood: ${user?.bloodGroup || 'O+'}`} variant="info" />
+            <Badge label={`Blood: ${patient.bloodGroup || 'B+'}`} variant="info" />
             <Badge label="Age: 34" variant="neutral" />
-            <Badge label="Gender: Female" variant="neutral" />
+            <Badge label="Colombo, Sri Lanka" variant="neutral" />
           </View>
         </Card>
 
@@ -66,7 +68,7 @@ export default function ProfileScreen() {
             <Ionicons name="warning-outline" size={20} color={Colors.status.warning} />
             <View style={styles.infoContent}>
               <Text style={styles.infoLabel}>Allergies</Text>
-              <Text style={styles.infoValue}>Penicillin, Shellfish</Text>
+              <Text style={styles.infoValue}>Penicillin, Sulfonamides</Text>
             </View>
           </View>
 
@@ -83,11 +85,35 @@ export default function ProfileScreen() {
           <View style={styles.divider} />
 
           <View style={styles.infoRow}>
+            <Ionicons name="location-outline" size={20} color={Colors.primaryDark} />
+            <View style={styles.infoContent}>
+              <Text style={styles.infoLabel}>City & Province</Text>
+              <Text style={styles.infoValue}>Colombo 03, Western Province</Text>
+            </View>
+          </View>
+
+          <View style={styles.divider} />
+
+          <View style={styles.infoRow}>
             <Ionicons name="call-outline" size={20} color={Colors.secondary} />
             <View style={styles.infoContent}>
-              <Text style={styles.infoLabel}>Emergency Contact</Text>
-              <Text style={styles.infoValue}>John Doe (Spouse) • +94 77 123 4567</Text>
+              <Text style={styles.infoLabel}>Personal Emergency Contact</Text>
+              <Text style={styles.infoValue}>Nirmala Perera (Spouse) • +94 71 890 1234</Text>
             </View>
+          </View>
+        </Card>
+
+        {/* Sri Lankan National Emergency Services Card */}
+        <Text style={styles.sectionTitle}>National Health Helplines (Sri Lanka)</Text>
+
+        <Card variant="tinted" style={styles.emergencyCard}>
+          <View style={styles.emergencyRow}>
+            <Ionicons name="shield-checkmark" size={24} color={Colors.primaryDark} />
+            <View style={styles.emergencyInfo}>
+              <Text style={styles.emergencyTitle}>1990 Suwa Seriya Ambulance</Text>
+              <Text style={styles.emergencySub}>Islandwide Free Pre-Hospital Emergency Care</Text>
+            </View>
+            <Badge label="Dial 1990" variant="success" />
           </View>
         </Card>
 
@@ -244,5 +270,26 @@ const styles = StyleSheet.create({
   signOutButton: {
     borderColor: Colors.status.error,
     marginBottom: Spacing.xl,
+  },
+  emergencyCard: {
+    marginBottom: Spacing.lg,
+  },
+  emergencyRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+  },
+  emergencyInfo: {
+    flex: 1,
+  },
+  emergencyTitle: {
+    fontSize: Typography.fontSizes.sm,
+    fontWeight: Typography.fontWeights.bold,
+    color: Colors.text.primary,
+  },
+  emergencySub: {
+    fontSize: Typography.fontSizes.xs,
+    color: Colors.text.secondary,
+    marginTop: 2,
   },
 });
