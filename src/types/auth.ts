@@ -19,8 +19,11 @@ export interface PatientProfile {
   gender?: Gender;
   bloodGroup?: BloodGroup;
   phoneNumber?: string;
-  allergies: string[];
-  chronicConditions: string[];
+  allergies: string[] | readonly string[];
+  chronicConditions: string[] | readonly string[];
+  city?: string;
+  district?: string;
+  province?: string;
   emergencyContact?: EmergencyContact;
   profileImageUrl?: string | null;
   createdAt?: string;
