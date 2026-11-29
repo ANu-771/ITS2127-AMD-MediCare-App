@@ -19,37 +19,56 @@ service cloud.firestore {
       return isAuthenticated() && request.resource.data.userId == request.auth.uid;
     }
 
-    // Patient demographic profiles
+    function userIdImmutable() {
+      return request.resource.data.userId == resource.data.userId;
+    }
+
+    // 1. Patient demographic profiles
     match /users/{userId} {
-      allow read, write: if isOwner(userId);
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.email is string;
+      allow update: if isOwner(userId);
+      allow delete: if isOwner(userId);
     }
 
-    // Medications collection
+    // 2. Medications collection
     match /medicines/{medicineId} {
-      allow read, delete: if isResourceOwner();
-      allow create: if isIncomingOwner();
-      allow update: if isResourceOwner() && isIncomingOwner();
+      allow read: if isResourceOwner();
+      allow delete: if isResourceOwner();
+      allow create: if isIncomingOwner()
+        && request.resource.data.name is string
+        && request.resource.data.dosage is string
+        && request.resource.data.totalQuantity is number;
+      allow update: if isResourceOwner() && isIncomingOwner() && userIdImmutable();
     }
 
-    // Daily dose logs collection
+    // 3. Daily dose logs collection
     match /doseLogs/{logId} {
-      allow read, delete: if isResourceOwner();
-      allow create: if isIncomingOwner();
-      allow update: if isResourceOwner() && isIncomingOwner();
+      allow read: if isResourceOwner();
+      allow delete: if isResourceOwner();
+      allow create: if isIncomingOwner()
+        && request.resource.data.medicineId is string
+        && request.resource.data.status in ['taken', 'skipped', 'missed', 'pending'];
+      allow update: if isResourceOwner() && isIncomingOwner() && userIdImmutable();
     }
 
-    // Biometric and health records collection
+    // 4. Biometric and health records collection
     match /healthRecords/{recordId} {
-      allow read, delete: if isResourceOwner();
-      allow create: if isIncomingOwner();
-      allow update: if isResourceOwner() && isIncomingOwner();
+      allow read: if isResourceOwner();
+      allow delete: if isResourceOwner();
+      allow create: if isIncomingOwner()
+        && request.resource.data.type in ['blood_pressure', 'blood_glucose', 'heart_rate', 'weight', 'temperature', 'spo2'];
+      allow update: if isResourceOwner() && isIncomingOwner() && userIdImmutable();
     }
 
-    // Doctor consultations and appointments collection
+    // 5. Doctor consultations and appointments collection
     match /appointments/{appointmentId} {
-      allow read, delete: if isResourceOwner();
-      allow create: if isIncomingOwner();
-      allow update: if isResourceOwner() && isIncomingOwner();
+      allow read: if isResourceOwner();
+      allow delete: if isResourceOwner();
+      allow create: if isIncomingOwner()
+        && request.resource.data.doctorName is string
+        && request.resource.data.appointmentDate is string;
+      allow update: if isResourceOwner() && isIncomingOwner() && userIdImmutable();
     }
   }
 }

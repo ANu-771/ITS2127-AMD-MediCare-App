@@ -11,20 +11,23 @@ service firebase.storage {
     }
 
     function isValidImage() {
-      return request.resource.contentType.matches('image/.*')
+      return request.resource != null
+        && request.resource.contentType.matches('image/.*')
         && request.resource.size < 5 * 1024 * 1024; // 5MB max
     }
 
-    // Prescription uploads
+    // Prescription uploads: Only the owner patient can read, create, update, or delete
     match /prescriptions/{userId}/{allPaths=**} {
       allow read: if isOwner(userId);
-      allow write: if isOwner(userId) && isValidImage();
+      allow create, update: if isOwner(userId) && isValidImage();
+      allow delete: if isOwner(userId);
     }
 
-    // Patient profile pictures
+    // Patient profile pictures: Authenticated patients can read avatars; only the owner can write or delete
     match /avatars/{userId}/{allPaths=**} {
       allow read: if isAuthenticated();
-      allow write: if isOwner(userId) && isValidImage();
+      allow create, update: if isOwner(userId) && isValidImage();
+      allow delete: if isOwner(userId);
     }
   }
 }
