@@ -41,11 +41,11 @@ export default function AppointmentsScreen() {
               <Text style={styles.dateDay}>15</Text>
             </View>
             <View style={styles.detailsArea}>
-              <Text style={styles.doctorName}>Dr. Samantha Perera</Text>
-              <Text style={styles.specialty}>Cardiologist</Text>
+              <Text style={styles.doctorName}>Dr. K. L. Wickramasinghe</Text>
+              <Text style={styles.specialty}>Consultant Cardiologist</Text>
               <View style={styles.locationRow}>
                 <Ionicons name="location-outline" size={14} color={Colors.text.muted} />
-                <Text style={styles.locationText}>Asiri Central Hospital, Colombo</Text>
+                <Text style={styles.locationText}>Asiri Central Hospital, Colombo 10 • Room 204</Text>
               </View>
             </View>
           </View>
@@ -53,7 +53,7 @@ export default function AppointmentsScreen() {
           <View style={styles.appointmentFooter}>
             <View style={styles.timeTag}>
               <Ionicons name="time-outline" size={14} color={Colors.primaryDark} />
-              <Text style={styles.timeTagText}>04:30 PM (2 hrs lead reminder)</Text>
+              <Text style={styles.timeTagText}>04:30 PM (Asia/Colombo) • Fee: Rs. 3,500</Text>
             </View>
             <Badge label="Confirmed" variant="success" />
           </View>
@@ -68,17 +68,17 @@ export default function AppointmentsScreen() {
               <Text style={[styles.dateDay, { color: Colors.text.secondary }]}>20</Text>
             </View>
             <View style={styles.detailsArea}>
-              <Text style={styles.doctorName}>Dr. Robert Smith</Text>
-              <Text style={styles.specialty}>General Physician</Text>
+              <Text style={styles.doctorName}>Dr. N. H. Alwis</Text>
+              <Text style={styles.specialty}>Consultant Physician</Text>
               <View style={styles.locationRow}>
                 <Ionicons name="location-outline" size={14} color={Colors.text.muted} />
-                <Text style={styles.locationText}>Nawaloka Hospital</Text>
+                <Text style={styles.locationText}>Sri Jayewardenepura General Hospital, Kotte</Text>
               </View>
             </View>
           </View>
 
           <View style={styles.appointmentFooter}>
-            <Text style={styles.pastNote}>Reason: Seasonal viral checkup</Text>
+            <Text style={styles.pastNote}>Routine checkup • Fee: Rs. 2,000</Text>
             <Badge label="Completed" variant="neutral" />
           </View>
         </Card>

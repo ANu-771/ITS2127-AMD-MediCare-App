@@ -16,11 +16,12 @@ import { Card } from '@/components/common/Card';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { useAuthStore } from '@/stores/authStore';
+import { SamplePatients, SampleDoctors } from '@/constants/localization';
 
 export default function DashboardScreen() {
   const router = useRouter();
   const { user } = useAuthStore();
-  const patientName = user?.fullName || 'Jane Doe';
+  const patientName = user?.fullName || SamplePatients.primary.fullName;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -134,9 +135,9 @@ export default function DashboardScreen() {
               <Text style={styles.appointmentDay}>15</Text>
             </View>
             <View style={styles.appointmentDetails}>
-              <Text style={styles.doctorName}>Dr. Samantha Perera</Text>
-              <Text style={styles.specialtyText}>Cardiologist • Asiri Central</Text>
-              <Text style={styles.timeText}>04:30 PM • Consultation</Text>
+              <Text style={styles.doctorName}>Dr. K. L. Wickramasinghe</Text>
+              <Text style={styles.specialtyText}>Cardiologist • Asiri Central, Colombo</Text>
+              <Text style={styles.timeText}>04:30 PM (Asia/Colombo) • Room 204</Text>
             </View>
           </View>
         </Card>

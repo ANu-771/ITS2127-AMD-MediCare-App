@@ -56,7 +56,7 @@ export default function HealthScreen() {
             </View>
             <Text style={styles.metricValue}>118/78</Text>
             <Text style={styles.metricName}>Blood Pressure (mmHg)</Text>
-            <Text style={styles.metricDate}>Today, 08:30 AM</Text>
+            <Text style={styles.metricDate}>29/11/2026 • 08:30 AM</Text>
           </Card>
 
           {/* Blood Glucose */}
@@ -69,7 +69,7 @@ export default function HealthScreen() {
             </View>
             <Text style={styles.metricValue}>96</Text>
             <Text style={styles.metricName}>Blood Glucose (mg/dL)</Text>
-            <Text style={styles.metricDate}>Today, 07:15 AM</Text>
+            <Text style={styles.metricDate}>29/11/2026 • 07:15 AM</Text>
           </Card>
 
           {/* Heart Rate */}
@@ -82,7 +82,7 @@ export default function HealthScreen() {
             </View>
             <Text style={styles.metricValue}>72</Text>
             <Text style={styles.metricName}>Heart Rate (BPM)</Text>
-            <Text style={styles.metricDate}>Yesterday</Text>
+            <Text style={styles.metricDate}>28/11/2026 • 09:00 PM</Text>
           </Card>
 
           {/* Body Weight */}
@@ -93,9 +93,9 @@ export default function HealthScreen() {
               </View>
               <Badge label="Stable" variant="success" />
             </View>
-            <Text style={styles.metricValue}>64.5</Text>
+            <Text style={styles.metricValue}>68.5</Text>
             <Text style={styles.metricName}>Body Weight (kg)</Text>
-            <Text style={styles.metricDate}>2 days ago</Text>
+            <Text style={styles.metricDate}>27/11/2026 • 07:00 AM</Text>
           </Card>
         </View>
 
@@ -107,7 +107,7 @@ export default function HealthScreen() {
             <Ionicons name="pulse" size={20} color={Colors.status.error} />
             <View style={styles.historyDetails}>
               <Text style={styles.historyTitle}>Blood Pressure: 122/80 mmHg</Text>
-              <Text style={styles.historyTime}>Nov 28, 2026 • Resting</Text>
+              <Text style={styles.historyTime}>28/11/2026 • Resting (NHSL clinic check)</Text>
             </View>
             <Badge label="Normal" variant="success" />
           </View>
@@ -118,7 +118,7 @@ export default function HealthScreen() {
             <Ionicons name="water" size={20} color={Colors.secondary} />
             <View style={styles.historyDetails}>
               <Text style={styles.historyTitle}>Glucose: 104 mg/dL</Text>
-              <Text style={styles.historyTime}>Nov 27, 2026 • Post-Meal</Text>
+              <Text style={styles.historyTime}>27/11/2026 • Post-Meal (Lunch)</Text>
             </View>
             <Badge label="Normal" variant="success" />
           </View>
