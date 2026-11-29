@@ -1,10 +1,4 @@
-/**
- * MediCare+ Sri Lankan Localization and Sample Dataset
- * 
- * NOTICE: All sample data contained in this file are fictional examples
- * designed for demonstration, coursework evaluation, and UI simulation only.
- * They do not represent real individuals or verified medical advice.
- */
+
 
 export const LocaleConfig = {
   locale: 'en-LK',
