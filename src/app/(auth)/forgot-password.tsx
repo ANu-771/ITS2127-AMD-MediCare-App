@@ -63,7 +63,7 @@ export default function ForgotPasswordScreen() {
           <View style={styles.form}>
             <Input
               label="Email Address"
-              placeholder="patient@example.com"
+              placeholder="kasun.perera@example.lk"
               value={email}
               onChangeText={setEmail}
               keyboardType="email-address"

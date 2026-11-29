@@ -25,8 +25,10 @@ export default function RegisterScreen() {
   const handleDemoRegister = () => {
     setUser({
       id: 'demo-patient-new',
-      email: email || 'newpatient@medicareplus.app',
-      fullName: fullName || 'New Patient',
+      email: email || 'patient@medicareplus.lk',
+      fullName: fullName || 'Kasun Perera',
+      city: 'Colombo',
+      province: 'Western Province',
       allergies: [],
       chronicConditions: [],
     });
@@ -44,7 +46,7 @@ export default function RegisterScreen() {
         <View style={styles.header}>
           <View style={styles.badge}>
             <Ionicons name="person-add-outline" size={16} color={Colors.primary} />
-            <Text style={styles.badgeText}>New Patient</Text>
+            <Text style={styles.badgeText}>New Patient • Sri Lanka</Text>
           </View>
           <Text style={styles.title}>Create Account</Text>
           <Text style={styles.subtitle}>Sign up to start tracking your health and medicines.</Text>
@@ -54,7 +56,7 @@ export default function RegisterScreen() {
         <View style={styles.form}>
           <Input
             label="Full Name"
-            placeholder="John Doe"
+            placeholder="e.g. Kasun Perera / Dinithi Silva"
             value={fullName}
             onChangeText={setFullName}
             leftIcon={<Ionicons name="person-outline" size={20} color={Colors.text.muted} />}
@@ -62,7 +64,7 @@ export default function RegisterScreen() {
 
           <Input
             label="Email Address"
-            placeholder="patient@example.com"
+            placeholder="kasun.perera@example.lk"
             value={email}
             onChangeText={setEmail}
             keyboardType="email-address"

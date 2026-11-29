@@ -14,6 +14,7 @@ import { BorderRadius } from '@/constants/theme/borderRadius';
 import { Button } from '@/components/common/Button';
 import { Input } from '@/components/common/Input';
 import { useAuthStore } from '@/stores/authStore';
+import { SamplePatients } from '@/constants/localization';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -23,16 +24,10 @@ export default function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
 
   const handleDemoLogin = () => {
-    // Demonstration session setup for Phase 1 testing
+    // Demonstration session setup using realistic Sri Lankan sample data
     setUser({
-      id: 'demo-patient-1',
-      email: email || 'patient@medicareplus.app',
-      fullName: 'Jane Doe',
-      dateOfBirth: '1992-04-12',
-      gender: 'female',
-      bloodGroup: 'O+',
-      allergies: ['Penicillin'],
-      chronicConditions: ['Mild Asthma'],
+      ...SamplePatients.primary,
+      email: email || SamplePatients.primary.email,
     });
     router.replace('/(tabs)' as any);
   };
@@ -58,7 +53,7 @@ export default function LoginScreen() {
         <View style={styles.form}>
           <Input
             label="Email Address"
-            placeholder="patient@example.com"
+            placeholder="kasun.perera@example.lk"
             value={email}
             onChangeText={setEmail}
             keyboardType="email-address"
