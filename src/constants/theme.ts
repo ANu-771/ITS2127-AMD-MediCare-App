@@ -37,4 +37,4 @@ export const Spacing = {
 export const BottomTabInset = LayoutConstants.bottomTabHeight;
 export const MaxContentWidth = LayoutConstants.maxContentWidth;
 
-export * from './theme';
+export * from './theme/index';
