@@ -24,10 +24,23 @@ service cloud.firestore {
     }
 
     // 1. Patient demographic profiles
+    // Document ID must strictly equal the authenticated user's Firebase Auth UID.
+    // Passwords are never permitted in Firestore user documents.
     match /users/{userId} {
       allow read: if isOwner(userId);
-      allow create: if isOwner(userId) && request.resource.data.email is string;
-      allow update: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && request.resource.data.uid == userId
+        && request.resource.data.fullName is string
+        && request.resource.data.fullName.size() > 0
+        && request.resource.data.email is string
+        && !('password' in request.resource.data);
+      allow update: if isOwner(userId)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.fullName is string
+        && request.resource.data.fullName.size() > 0
+        && request.resource.data.email is string
+        && !('password' in request.resource.data);
       allow delete: if isOwner(userId);
     }
 
