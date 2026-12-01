@@ -16,6 +16,7 @@ interface AppointmentState {
   updateAppointment: (id: string, updates: Partial<Appointment>) => void;
   setLoading: (isLoading: boolean) => void;
   setError: (error: string | null) => void;
+  reset: () => void;
 }
 
 export const useAppointmentStore = create<AppointmentState>((set) => ({
@@ -34,6 +35,7 @@ export const useAppointmentStore = create<AppointmentState>((set) => ({
     })),
   setLoading: (isLoading) => set({ isLoading }),
   setError: (error) => set({ error, isLoading: false }),
+  reset: () => set({ appointments: [], isLoading: false, error: null }),
 }));
 
 export default useAppointmentStore;

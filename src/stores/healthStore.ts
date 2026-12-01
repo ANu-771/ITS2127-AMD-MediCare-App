@@ -17,6 +17,7 @@ interface HealthState {
   addRecord: (record: HealthRecord) => void;
   setLoading: (isLoading: boolean) => void;
   setError: (error: string | null) => void;
+  reset: () => void;
 }
 
 export const useHealthStore = create<HealthState>((set) => ({
@@ -30,6 +31,7 @@ export const useHealthStore = create<HealthState>((set) => ({
   addRecord: (record) => set((state) => ({ records: [record, ...state.records] })),
   setLoading: (isLoading) => set({ isLoading }),
   setError: (error) => set({ error, isLoading: false }),
+  reset: () => set({ records: [], summaries: [], isLoading: false, error: null }),
 }));
 
 export default useHealthStore;
