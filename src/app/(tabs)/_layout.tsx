@@ -1,17 +1,33 @@
 /**
- * Main Application Tabs Layout
- * Fresh light green healthcare navigation bar
+ * Main Application Tabs Layout (Protected Patient Routes)
+ * Fresh light green healthcare navigation bar.
+ * Redirects unauthenticated visitors to /(auth)/login and waits for auth init.
  */
 
 import React from 'react';
-import { Tabs } from 'expo-router';
-import { Platform } from 'react-native';
+import { Redirect, Tabs } from 'expo-router';
+import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '@/constants/theme/colors';
 import { Typography } from '@/constants/theme/typography';
-import { Spacing } from '@/constants/theme/spacing';
+import { useAuthStore } from '@/stores/authStore';
 
 export default function TabsLayout() {
+  const isInitialized = useAuthStore((s) => s.isInitialized);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+
+  if (!isInitialized) {
+    return (
+      <View style={styles.guardLoading}>
+        <ActivityIndicator size="large" color={Colors.primary} />
+      </View>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return <Redirect href="/(auth)/login" />;
+  }
+
   return (
     <Tabs
       screenOptions={{
@@ -100,3 +116,12 @@ export default function TabsLayout() {
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  guardLoading: {
+    flex: 1,
+    backgroundColor: Colors.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});
