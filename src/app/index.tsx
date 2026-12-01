@@ -1,11 +1,12 @@
 /**
  * MediCare+ Entry Screen
- * Welcome & Onboarding screen guiding users to Authentication or Dashboard
+ * Welcome screen guiding unauthenticated patients to Sign In or Create Account.
+ * Automatically redirects authenticated patients to the main dashboard.
  */
 
 import React from 'react';
-import { View, Text, StyleSheet, Image } from 'react-native';
-import { useRouter } from 'expo-router';
+import { View, Text, StyleSheet } from 'react-native';
+import { Redirect, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '@/constants/theme/colors';
@@ -13,9 +14,16 @@ import { Typography } from '@/constants/theme/typography';
 import { Spacing } from '@/constants/theme/spacing';
 import { BorderRadius } from '@/constants/theme/borderRadius';
 import { Button } from '@/components/common/Button';
+import { useAuthStore } from '@/stores/authStore';
 
 export default function EntryScreen() {
   const router = useRouter();
+  const isInitialized = useAuthStore((s) => s.isInitialized);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+
+  if (isInitialized && isAuthenticated) {
+    return <Redirect href="/(tabs)" />;
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -25,7 +33,9 @@ export default function EntryScreen() {
           <View style={styles.iconCircle}>
             <Ionicons name="medkit" size={48} color={Colors.primary} />
           </View>
-          <Text style={styles.brandTitle}>MediCare<Text style={styles.plusSign}>+</Text></Text>
+          <Text style={styles.brandTitle}>
+            MediCare<Text style={styles.plusSign}>+</Text>
+          </Text>
           <Text style={styles.tagline}>Your Health, Your Care.</Text>
         </View>
 
@@ -53,11 +63,11 @@ export default function EntryScreen() {
 
           <View style={styles.featureItem}>
             <View style={styles.featureIcon}>
-              <Ionicons name="document-text-outline" size={20} color={Colors.primary} />
+              <Ionicons name="shield-checkmark-outline" size={20} color={Colors.primary} />
             </View>
             <View style={styles.featureTextContainer}>
-              <Text style={styles.featureTitle}>Clinical PDF Reports</Text>
-              <Text style={styles.featureSubtitle}>Export printable health summaries for doctor visits.</Text>
+              <Text style={styles.featureTitle}>Private Patient Cloud</Text>
+              <Text style={styles.featureSubtitle}>Your medical profile protected by Firebase security rules.</Text>
             </View>
           </View>
         </View>
@@ -65,18 +75,18 @@ export default function EntryScreen() {
         {/* Navigation Action Buttons */}
         <View style={styles.actionContainer}>
           <Button
-            title="Get Started (Sign In)"
-            onPress={() => router.push('/(auth)/login' as any)}
+            title="Sign In to Your Account"
+            onPress={() => router.push('/(auth)/login')}
             variant="primary"
             size="lg"
             icon={<Ionicons name="log-in-outline" size={20} color={Colors.text.inverse} />}
           />
           <Button
-            title="View Dashboard (Demo)"
-            onPress={() => router.replace('/(tabs)' as any)}
+            title="Create Patient Account"
+            onPress={() => router.push('/(auth)/register')}
             variant="outline"
             size="lg"
-            icon={<Ionicons name="home-outline" size={20} color={Colors.primaryDark} />}
+            icon={<Ionicons name="person-add-outline" size={20} color={Colors.primaryDark} />}
           />
         </View>
       </View>
