@@ -17,6 +17,7 @@ interface MedicationState {
   setLoading: (isLoading: boolean) => void;
   setError: (error: string | null) => void;
   updateDoseStatus: (doseId: string, status: DoseLog['status']) => void;
+  reset: () => void;
 }
 
 export const useMedicationStore = create<MedicationState>((set) => ({
@@ -35,6 +36,7 @@ export const useMedicationStore = create<MedicationState>((set) => ({
         dose.id === doseId ? { ...dose, status } : dose
       ),
     })),
+  reset: () => set({ medicines: [], todayDoses: [], isLoading: false, error: null }),
 }));
 
 export default useMedicationStore;
