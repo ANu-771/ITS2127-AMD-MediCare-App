@@ -107,13 +107,37 @@ service cloud.firestore {
         && request.resource.data.status in ['taken', 'skipped', 'missed'];
     }
 
-    // 4. Biometric and health records collection
+    // 4. Health records collection (Phase 6)
     match /healthRecords/{recordId} {
       allow read: if isResourceOwner();
       allow delete: if isResourceOwner();
       allow create: if isIncomingOwner()
-        && request.resource.data.type in ['blood_pressure', 'blood_glucose', 'heart_rate', 'weight', 'temperature', 'spo2'];
-      allow update: if isResourceOwner() && isIncomingOwner() && userIdImmutable();
+        && request.resource.data.recordId == recordId
+        && request.resource.data.recordType in ['blood_pressure', 'blood_glucose', 'weight', 'heart_rate', 'temperature']
+        && request.resource.data.value is number
+        && (
+          request.resource.data.recordType != 'blood_pressure'
+            || (request.resource.data.secondaryValue is number && request.resource.data.value > request.resource.data.secondaryValue)
+        )
+        && request.resource.data.unit is string
+        && request.resource.data.unit.size() > 0
+        && request.resource.data.recordedAt is string
+        && request.resource.data.recordedAt.size() > 0;
+      allow update: if isResourceOwner()
+        && isIncomingOwner()
+        && userIdImmutable()
+        && request.resource.data.recordId == resource.data.recordId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.recordType in ['blood_pressure', 'blood_glucose', 'weight', 'heart_rate', 'temperature']
+        && request.resource.data.value is number
+        && (
+          request.resource.data.recordType != 'blood_pressure'
+            || (request.resource.data.secondaryValue is number && request.resource.data.value > request.resource.data.secondaryValue)
+        )
+        && request.resource.data.unit is string
+        && request.resource.data.unit.size() > 0
+        && request.resource.data.recordedAt is string
+        && request.resource.data.recordedAt.size() > 0;
     }
 
     // 5. Doctor consultations and appointments collection
