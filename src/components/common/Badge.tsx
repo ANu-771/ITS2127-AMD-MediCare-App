@@ -1,7 +1,3 @@
-/**
- * Common Status Badge Component
- */
-
 import React from 'react';
 import { View, Text, StyleSheet, ViewStyle, TextStyle } from 'react-native';
 import { Colors } from '@/constants/theme/colors';

@@ -1,7 +1,3 @@
-/**
- * Doctor Appointments Screen (Tab)
- */
-
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -17,7 +13,6 @@ import { Button } from '@/components/common/Button';
 export default function AppointmentsScreen() {
   return (
     <SafeAreaView style={styles.container}>
-      {/* Header */}
       <View style={styles.header}>
         <View>
           <Text style={styles.title}>Appointments</Text>

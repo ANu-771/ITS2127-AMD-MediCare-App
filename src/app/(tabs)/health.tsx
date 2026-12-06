@@ -1,7 +1,3 @@
-/**
- * Health Records & Vitals Screen (Tab)
- */
-
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -17,7 +13,6 @@ import { Button } from '@/components/common/Button';
 export default function HealthScreen() {
   return (
     <SafeAreaView style={styles.container}>
-      {/* Header */}
       <View style={styles.header}>
         <View>
           <Text style={styles.title}>Health Records</Text>
@@ -33,7 +28,6 @@ export default function HealthScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Quick Action: Log New Vital */}
         <View style={styles.quickActionRow}>
           <Text style={styles.sectionTitle}>Current Readings</Text>
           <Button
@@ -44,9 +38,7 @@ export default function HealthScreen() {
           />
         </View>
 
-        {/* 2x2 Grid of Key Vitals */}
         <View style={styles.grid}>
-          {/* Blood Pressure */}
           <Card variant="elevated" style={styles.gridCard}>
             <View style={styles.cardHeader}>
               <View style={[styles.iconCircle, { backgroundColor: '#FEE2E2' }]}>
@@ -59,7 +51,6 @@ export default function HealthScreen() {
             <Text style={styles.metricDate}>29/11/2026 • 08:30 AM</Text>
           </Card>
 
-          {/* Blood Glucose */}
           <Card variant="elevated" style={styles.gridCard}>
             <View style={styles.cardHeader}>
               <View style={[styles.iconCircle, { backgroundColor: '#E0F2FE' }]}>
@@ -72,7 +63,6 @@ export default function HealthScreen() {
             <Text style={styles.metricDate}>29/11/2026 • 07:15 AM</Text>
           </Card>
 
-          {/* Heart Rate */}
           <Card variant="elevated" style={styles.gridCard}>
             <View style={styles.cardHeader}>
               <View style={[styles.iconCircle, { backgroundColor: '#FEF3C7' }]}>
@@ -85,7 +75,6 @@ export default function HealthScreen() {
             <Text style={styles.metricDate}>28/11/2026 • 09:00 PM</Text>
           </Card>
 
-          {/* Body Weight */}
           <Card variant="elevated" style={styles.gridCard}>
             <View style={styles.cardHeader}>
               <View style={[styles.iconCircle, { backgroundColor: Colors.primaryUltraLight }]}>
@@ -99,7 +88,6 @@ export default function HealthScreen() {
           </Card>
         </View>
 
-        {/* Recent Measurement History */}
         <Text style={[styles.sectionTitle, { marginTop: Spacing.lg }]}>Recent Vitals History</Text>
 
         <Card variant="outlined" style={styles.historyCard}>

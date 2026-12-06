@@ -1,8 +1,3 @@
-/**
- * Common Button Component
- * Light green primary styling with healthcare theme
- */
-
 import React from 'react';
 import {
   TouchableOpacity,
@@ -44,11 +39,9 @@ export const Button: React.FC<ButtonProps> = ({
   const getContainerStyle = (): ViewStyle => {
     let base: ViewStyle = { ...styles.base };
 
-    // Size
     if (size === 'sm') base = { ...base, paddingVertical: Spacing.xs, paddingHorizontal: Spacing.md };
     if (size === 'lg') base = { ...base, paddingVertical: Spacing.lg, paddingHorizontal: Spacing.xxl };
 
-    // Variant
     switch (variant) {
       case 'primary':
         base = { ...base, backgroundColor: Colors.primary, ...Shadows.sm };

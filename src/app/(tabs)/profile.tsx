@@ -1,9 +1,3 @@
-/**
- * Patient Profile & Settings Screen (Protected Tab)
- * Displays the authenticated patient's Cloud Firestore profile (users/{uid}),
- * email verification status, Sri Lankan emergency contacts, profile editing, and Sign Out.
- */
-
 import React, { useState } from 'react';
 import {
   View,
@@ -201,7 +195,6 @@ export default function ProfileScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Profile Header Card */}
         <Card variant="elevated" style={styles.profileHeaderCard}>
           <View style={styles.avatarContainer}>
             {avatarUrl ? (
@@ -239,7 +232,6 @@ export default function ProfileScreen() {
           />
         </Card>
 
-        {/* Global Auth / Firestore Error Alert */}
         {error && (
           <Card variant="outlined" style={styles.errorCard}>
             <View style={styles.errorRow}>
@@ -256,7 +248,6 @@ export default function ProfileScreen() {
           </Card>
         )}
 
-        {/* Email Verification Reminder Banner */}
         {!emailVerified && (
           <Card variant="tinted" style={styles.verifyCard}>
             <View style={styles.verifyHeader}>
@@ -289,7 +280,6 @@ export default function ProfileScreen() {
           </Card>
         )}
 
-        {/* Personal & Account Information Section */}
         <Text style={styles.sectionTitle}>Patient Profile Details</Text>
 
         {!profile && isLoading ? (
@@ -379,7 +369,6 @@ export default function ProfileScreen() {
           </Card>
         )}
 
-        {/* Sri Lankan National Emergency Services Card */}
         <Text style={styles.sectionTitle}>National Health Helplines (Sri Lanka)</Text>
 
         <Card variant="tinted" style={styles.emergencyCard}>
@@ -395,7 +384,6 @@ export default function ProfileScreen() {
           </View>
         </Card>
 
-        {/* Sign Out Button */}
         <Button
           title="Sign Out"
           onPress={handleSignOut}
@@ -409,7 +397,6 @@ export default function ProfileScreen() {
         />
       </ScrollView>
 
-      {/* Edit Profile Modal */}
       <Modal
         visible={editModalVisible}
         animationType="slide"

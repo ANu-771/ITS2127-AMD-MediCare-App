@@ -1,8 +1,3 @@
-/**
- * Common Card Component
- * Surface elevation with healthcare borders and rounded corners
- */
-
 import React from 'react';
 import { View, StyleSheet, ViewStyle } from 'react-native';
 import { Colors } from '@/constants/theme/colors';

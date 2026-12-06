@@ -1,9 +1,3 @@
-/**
- * Reusable Continue with Google Button
- * Uses expo-auth-session/providers/google + Firebase GoogleAuthProvider credential sign-in.
- * Safely guards against unconfigured OAuth Client IDs without inventing credentials.
- */
-
 import React, { useEffect, useRef, useState } from 'react';
 import {
   TouchableOpacity,

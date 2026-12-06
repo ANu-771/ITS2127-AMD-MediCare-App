@@ -1,8 +1,3 @@
-/**
- * Patient Dashboard (Home Tab)
- * Central overview of medication schedule, vital metrics, and appointments
- */
-
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -26,7 +21,6 @@ export default function DashboardScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Top Header & Greeting */}
         <View style={styles.topBar}>
           <View>
             <Text style={styles.greetingSubtitle}>Welcome back,</Text>
@@ -40,7 +34,6 @@ export default function DashboardScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Adherence Overview Banner */}
         <Card variant="tinted" style={styles.adherenceCard}>
           <View style={styles.adherenceRow}>
             <View style={styles.adherenceInfo}>
@@ -54,7 +47,6 @@ export default function DashboardScreen() {
           </View>
         </Card>
 
-        {/* Upcoming Doses Section */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Next Scheduled Dose</Text>
           <TouchableOpacity onPress={() => router.push('/(tabs)/medicines')}>
@@ -92,7 +84,6 @@ export default function DashboardScreen() {
           </View>
         </Card>
 
-        {/* Vitals Snapshot */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Recent Health Vitals</Text>
           <TouchableOpacity onPress={() => router.push('/(tabs)/health')}>
@@ -120,7 +111,6 @@ export default function DashboardScreen() {
           </Card>
         </View>
 
-        {/* Upcoming Doctor Appointment */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Next Appointment</Text>
           <TouchableOpacity onPress={() => router.push('/(tabs)/appointments')}>
