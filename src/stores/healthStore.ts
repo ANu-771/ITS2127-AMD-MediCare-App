@@ -1,7 +1,3 @@
-/**
- * Health Vitals and Biometric Records Zustand Store
- */
-
 import { create } from 'zustand';
 import { HealthRecord, VitalSummary } from '@/types/health';
 
@@ -10,8 +6,6 @@ interface HealthState {
   summaries: VitalSummary[];
   isLoading: boolean;
   error: string | null;
-
-  // Actions
   setRecords: (records: HealthRecord[]) => void;
   setSummaries: (summaries: VitalSummary[]) => void;
   addRecord: (record: HealthRecord) => void;

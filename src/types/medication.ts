@@ -1,73 +1,111 @@
-/**
- * Medication, Dose Logging, and Adherence Type Definitions
- */
-
-export type MedicineCategory =
-  | 'tablet'
-  | 'capsule'
-  | 'syrup'
-  | 'injection'
-  | 'drops'
-  | 'inhaler'
-  | 'topical'
-  | 'other';
-
-export type DosageUnit = 'mg' | 'ml' | 'pills' | 'drops' | 'puffs' | 'units' | 'mcg';
+export type MedicineType = 'Tablet' | 'Capsule' | 'Syrup' | 'Injection' | 'Other';
 
 export type IntakeFrequency =
-  | 'once_daily'
-  | 'twice_daily'
-  | 'thrice_daily'
-  | 'four_times_daily'
-  | 'as_needed'
-  | 'custom';
+  | 'Once Daily'
+  | 'Twice Daily'
+  | 'Three Times Daily'
+  | 'Four Times Daily'
+  | 'As Needed';
 
-export type FoodInstruction = 'before_meal' | 'after_meal' | 'with_meal' | 'anytime';
+export type DoseStatus = 'taken' | 'skipped';
 
-export type DoseStatus = 'taken' | 'skipped' | 'missed' | 'pending';
+export type MedicineFilterStatus = 'active' | 'inactive' | 'all';
+
+export const MEDICINE_TYPES: MedicineType[] = [
+  'Tablet',
+  'Capsule',
+  'Syrup',
+  'Injection',
+  'Other',
+];
+
+export const INTAKE_FREQUENCIES: {
+  value: IntakeFrequency;
+  defaultTimes: string[];
+  helper: string;
+}[] = [
+  { value: 'Once Daily', defaultTimes: ['08:00'], helper: '1 dose/day (08:00)' },
+  {
+    value: 'Twice Daily',
+    defaultTimes: ['08:00', '20:00'],
+    helper: '2 doses/day (08:00, 20:00)',
+  },
+  {
+    value: 'Three Times Daily',
+    defaultTimes: ['08:00', '14:00', '20:00'],
+    helper: '3 doses/day (08:00, 14:00, 20:00)',
+  },
+  {
+    value: 'Four Times Daily',
+    defaultTimes: ['08:00', '12:00', '16:00', '20:00'],
+    helper: '4 doses/day (08:00, 12:00, 16:00, 20:00)',
+  },
+  { value: 'As Needed', defaultTimes: [], helper: 'PRN — record when taken' },
+];
+
+export const COMMON_INSTRUCTIONS: string[] = [
+  'After Meal',
+  'Before Meal',
+  'With Meal',
+  'Before Sleep',
+  'Anytime',
+];
 
 export interface Medicine {
-  id: string;
+  medicineId: string;
   userId: string;
-  name: string;
-  genericName?: string;
-  category: MedicineCategory;
+  medicineName: string;
+  medicineType: MedicineType;
   dosage: string;
-  unit: DosageUnit;
+  instructions: string;
   frequency: IntakeFrequency;
-  scheduledTimes: string[]; // ['08:00', '20:00']
-  foodInstruction: FoodInstruction;
+  scheduledTimes: string[]; // e.g. ['08:00', '20:00']
   startDate: string; // YYYY-MM-DD
-  endDate?: string | null; // YYYY-MM-DD or null for continuous
-  totalQuantity: number;
-  currentStock: number;
-  refillThreshold: number;
-  refillReminderEnabled: boolean;
-  prescriptionImageUrl?: string | null;
-  prescribedBy?: string;
-  instructions?: string;
+  endDate: string | null; // YYYY-MM-DD or null for ongoing
+  notes: string;
   isActive: boolean;
-  createdAt?: string;
-  updatedAt?: string;
+  createdAt: string | null;
+  updatedAt: string | null;
 }
 
+export interface CreateMedicineInput {
+  medicineName: string;
+  medicineType: MedicineType;
+  dosage: string;
+  instructions: string;
+  frequency: IntakeFrequency;
+  scheduledTimes?: string[];
+  startDate: string;
+  endDate?: string | null;
+  notes?: string;
+  isActive?: boolean;
+}
+
+export type UpdateMedicineInput = Partial<CreateMedicineInput>;
+
 export interface DoseLog {
-  id: string;
+  doseId: string;
   userId: string;
   medicineId: string;
   medicineName: string;
   dosage: string;
-  unit: DosageUnit;
-  scheduledDate: string; // YYYY-MM-DD
-  scheduledTime: string; // HH:mm
   status: DoseStatus;
-  takenAt?: string | null;
+  scheduledDateTime: string; // YYYY-MM-DDTHH:mm
+  recordedAt: string | null;
   notes?: string;
-  createdAt?: string;
+}
+
+export interface RecordDoseInput {
+  medicineId: string;
+  medicineName: string;
+  dosage: string;
+  status: DoseStatus;
+  scheduledDateTime: string; // YYYY-MM-DDTHH:mm
+  notes?: string;
 }
 
 export interface DailyAdherence {
-  date: string; // YYYY-MM-DD
+  date: string;
   totalDoses: number;
   takenDoses: number;
   skippedDoses: number;

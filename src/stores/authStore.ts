@@ -19,14 +19,12 @@ import { create } from 'zustand';
 interface AuthState {
   firebaseUser: AuthUserSummary | null;
   profile: PatientProfile | null;
-  /** Convenience alias matching profile for backward compatibility across tab screens */
   user: PatientProfile | null;
   isAuthenticated: boolean;
   isInitialized: boolean;
   isLoading: boolean;
   error: string | null;
 
-  // Actions
   initializeAuthListener: () => () => void;
   register: (data: RegisterData) => Promise<boolean>;
   login: (email: string, password: string) => Promise<boolean>;
@@ -73,7 +71,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       const summary = toAuthUserSummary(fbUser);
 
-      // Clear previous user's profile if UID changed before loading the new UID's profile
+      // Clear data from other stores if a different user signed in
       const currentProfile = get().profile;
       if (currentProfile && currentProfile.uid !== fbUser.uid) {
         clearAllUserDomainStores();
@@ -93,7 +91,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           error: null,
         });
       } catch (err) {
-        // Even if profile fetch fails (e.g. offline or pending rules), keep authenticated session state accurate
+        // Keep auth state even if Firestore profile fetch fails offline
         set({
           firebaseUser: summary,
           profile: currentProfile?.uid === fbUser.uid ? currentProfile : null,

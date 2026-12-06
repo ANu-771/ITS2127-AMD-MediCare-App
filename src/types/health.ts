@@ -1,7 +1,3 @@
-/**
- * Health Vitals and Biometric Records Type Definitions
- */
-
 export type VitalType =
   | 'blood_pressure'
   | 'blood_glucose'

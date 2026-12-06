@@ -1,7 +1,3 @@
-/**
- * Doctor Appointments Type Definitions
- */
-
 export type DoctorSpecialty =
   | 'General Physician'
   | 'Cardiologist'

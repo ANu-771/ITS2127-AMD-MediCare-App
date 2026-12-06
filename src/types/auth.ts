@@ -1,7 +1,3 @@
-/**
- * Authentication and Patient Profile Type Definitions
- */
-
 export type BloodGroup = 'A+' | 'A-' | 'B+' | 'B-' | 'AB+' | 'AB-' | 'O+' | 'O-';
 export type Gender = 'male' | 'female' | 'other' | 'prefer_not_to_say';
 
@@ -11,9 +7,6 @@ export interface EmergencyContact {
   phoneNumber: string;
 }
 
-/**
- * Firestore Patient Profile stored at users/{uid}
- */
 export interface PatientProfile {
   uid: string; // Firebase Auth UID (matches document ID)
   fullName: string;
