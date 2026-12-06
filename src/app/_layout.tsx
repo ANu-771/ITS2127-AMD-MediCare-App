@@ -1,9 +1,3 @@
-/**
- * Root Application Layout
- * Initializes Firebase Auth session listener, displays loading screen during
- * session restoration, and enforces route protection between (auth) and (tabs).
- */
-
 import React, { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
@@ -17,7 +11,7 @@ import { Spacing } from '@/constants/theme/spacing';
 import { BorderRadius } from '@/constants/theme/borderRadius';
 import { useAuthStore } from '@/stores/authStore';
 
-// Prevent splash screen auto-hiding until initial Firebase Auth state is restored
+// Keep splash screen visible until auth state is checked
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function AuthLoadingScreen() {
@@ -47,7 +41,7 @@ export default function RootLayout() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const initializeAuthListener = useAuthStore((s) => s.initializeAuthListener);
 
-  // Subscribe to Firebase onAuthStateChanged once on app mount
+  // Listen for Firebase auth changes on startup
   useEffect(() => {
     const unsubscribe = initializeAuthListener();
     return () => {
@@ -55,14 +49,14 @@ export default function RootLayout() {
     };
   }, [initializeAuthListener]);
 
-  // Hide native splash screen once initial auth check completes
+  // Hide splash screen after auth check finishes
   useEffect(() => {
     if (isInitialized) {
       SplashScreen.hideAsync().catch(() => {});
     }
   }, [isInitialized]);
 
-  // Enforce route protection once auth initialization finishes
+  // Redirect users based on login state
   useEffect(() => {
     if (!isInitialized) return;
 

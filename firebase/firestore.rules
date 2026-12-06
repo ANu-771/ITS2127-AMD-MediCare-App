@@ -44,25 +44,67 @@ service cloud.firestore {
       allow delete: if isOwner(userId);
     }
 
-    // 2. Medications collection
+    // 2. Medications collection (Phase 4)
     match /medicines/{medicineId} {
       allow read: if isResourceOwner();
       allow delete: if isResourceOwner();
       allow create: if isIncomingOwner()
-        && request.resource.data.name is string
+        && request.resource.data.medicineId == medicineId
+        && request.resource.data.medicineName is string
+        && request.resource.data.medicineName.size() > 0
+        && request.resource.data.medicineType in ['Tablet', 'Capsule', 'Syrup', 'Injection', 'Other']
         && request.resource.data.dosage is string
-        && request.resource.data.totalQuantity is number;
-      allow update: if isResourceOwner() && isIncomingOwner() && userIdImmutable();
+        && request.resource.data.dosage.size() > 0
+        && request.resource.data.frequency is string
+        && request.resource.data.frequency.size() > 0
+        && request.resource.data.startDate is string
+        && request.resource.data.startDate.size() > 0
+        && request.resource.data.isActive is bool;
+      allow update: if isResourceOwner()
+        && isIncomingOwner()
+        && userIdImmutable()
+        && request.resource.data.medicineId == resource.data.medicineId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.medicineName is string
+        && request.resource.data.medicineName.size() > 0
+        && request.resource.data.medicineType in ['Tablet', 'Capsule', 'Syrup', 'Injection', 'Other']
+        && request.resource.data.dosage is string
+        && request.resource.data.dosage.size() > 0
+        && request.resource.data.frequency is string
+        && request.resource.data.frequency.size() > 0
+        && request.resource.data.startDate is string
+        && request.resource.data.startDate.size() > 0
+        && request.resource.data.isActive is bool;
     }
 
-    // 3. Daily dose logs collection
-    match /doseLogs/{logId} {
-      allow read: if isResourceOwner();
+    // 3. Dose logs collection (Phase 4)
+    // Deterministic doseId format: "{userId}__{medicineId}__{slotKey}"
+    // Allowing `get` on non-existent docs prefixed by caller's UID enables safe
+    // duplicate-prevention checks inside Firestore transactions without weakening isolation.
+    match /doseLogs/{doseId} {
+      allow get: if isAuthenticated()
+        && (
+          resource == null
+            ? doseId.matches('^' + request.auth.uid + '__.*')
+            : resource.data.userId == request.auth.uid
+        );
+      allow list: if isResourceOwner();
       allow delete: if isResourceOwner();
       allow create: if isIncomingOwner()
+        && doseId.matches('^' + request.auth.uid + '__.*')
+        && request.resource.data.doseId == doseId
         && request.resource.data.medicineId is string
-        && request.resource.data.status in ['taken', 'skipped', 'missed', 'pending'];
-      allow update: if isResourceOwner() && isIncomingOwner() && userIdImmutable();
+        && request.resource.data.medicineId.size() > 0
+        && request.resource.data.status in ['taken', 'skipped']
+        && request.resource.data.scheduledDateTime is string
+        && request.resource.data.scheduledDateTime.size() > 0;
+      allow update: if isResourceOwner()
+        && isIncomingOwner()
+        && userIdImmutable()
+        && request.resource.data.doseId == resource.data.doseId
+        && request.resource.data.medicineId == resource.data.medicineId
+        && request.resource.data.scheduledDateTime == resource.data.scheduledDateTime
+        && request.resource.data.status in ['taken', 'skipped'];
     }
 
     // 4. Biometric and health records collection

@@ -1,9 +1,3 @@
-/**
- * MediCare+ Entry Screen
- * Welcome screen guiding unauthenticated patients to Sign In or Create Account.
- * Automatically redirects authenticated patients to the main dashboard.
- */
-
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
@@ -28,7 +22,6 @@ export default function EntryScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.content}>
-        {/* Brand Icon & Heading */}
         <View style={styles.brandContainer}>
           <View style={styles.iconCircle}>
             <Ionicons name="medkit" size={48} color={Colors.primary} />
@@ -39,7 +32,6 @@ export default function EntryScreen() {
           <Text style={styles.tagline}>Your Health, Your Care.</Text>
         </View>
 
-        {/* Feature Highlights */}
         <View style={styles.featuresContainer}>
           <View style={styles.featureItem}>
             <View style={styles.featureIcon}>
@@ -72,7 +64,6 @@ export default function EntryScreen() {
           </View>
         </View>
 
-        {/* Navigation Action Buttons */}
         <View style={styles.actionContainer}>
           <Button
             title="Sign In to Your Account"

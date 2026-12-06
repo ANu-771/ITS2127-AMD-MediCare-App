@@ -1,8 +1,3 @@
-/**
- * Authentication Stack Layout
- * Automatically redirects authenticated patients away from auth screens.
- */
-
 import React from 'react';
 import { Redirect, Stack } from 'expo-router';
 import { Colors } from '@/constants/theme/colors';
