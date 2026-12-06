@@ -1,7 +1,3 @@
-/**
- * MediCare+ Border Radius Tokens
- */
-
 export const BorderRadius = {
   none: 0,
   xs: 4,

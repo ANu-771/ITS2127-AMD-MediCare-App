@@ -1,8 +1,3 @@
-/**
- * Application-wide configuration and defaults
- * Configured with Sri Lankan Healthcare localization (DD/MM/YYYY, LKR, +94, Asia/Colombo)
- */
-
 import { LocaleConfig } from '../localization';
 
 export const AppConfig = {

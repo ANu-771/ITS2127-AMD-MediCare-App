@@ -1,23 +1,13 @@
-/**
- * MediCare+ Theme Colors
- * Fresh light green and white healthcare palette.
- * Primary: Emerald / Mint Green (#10B981)
- * Backgrounds: Pure White (#FFFFFF) & Mint Tint (#ECFDF5)
- */
-
 export const Colors = {
-  // Brand colors
   primary: '#10B981',
   primaryDark: '#059669',
   primaryLight: '#34D399',
   primaryUltraLight: '#ECFDF5',
   primaryMuted: '#A7F3D0',
 
-  // Secondary accents (clinical cyan/blue)
   secondary: '#0284C7',
   secondaryLight: '#E0F2FE',
 
-  // Backgrounds & Surfaces
   background: '#FFFFFF',
   backgroundSecondary: '#F8FAFC',
   surface: '#FFFFFF',
@@ -25,7 +15,6 @@ export const Colors = {
   card: '#FFFFFF',
   cardMuted: '#F9FAFB',
 
-  // Text
   text: {
     primary: '#0F172A',
     secondary: '#475569',
@@ -35,7 +24,6 @@ export const Colors = {
     primaryColored: '#059669',
   },
 
-  // Borders & Dividers
   border: {
     light: '#F1F5F9',
     default: '#E2E8F0',
@@ -43,7 +31,6 @@ export const Colors = {
     dark: '#CBD5E1',
   },
 
-  // Clinical Status & Badges
   status: {
     success: '#10B981',
     successBg: '#D1FAE5',
@@ -66,7 +53,6 @@ export const Colors = {
     neutralText: '#334155',
   },
 
-  // Overlay
   overlay: 'rgba(15, 23, 42, 0.4)',
 } as const;
 

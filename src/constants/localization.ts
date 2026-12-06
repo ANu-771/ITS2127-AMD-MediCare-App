@@ -13,9 +13,6 @@ export const LocaleConfig = {
   timeFormat: 'hh:mm A',
 } as const;
 
-/**
- * Official Sri Lankan emergency medical and crisis helplines
- */
 export const SriLankanEmergencyContacts = [
   {
     name: '1990 Suwa Seriya Ambulance',
@@ -39,9 +36,6 @@ export const SriLankanEmergencyContacts = [
   },
 ] as const;
 
-/**
- * Major Sri Lankan provinces, districts, and key cities
- */
 export const SriLankanLocations = {
   provinces: [
     'Western Province',
@@ -73,9 +67,6 @@ export const SriLankanLocations = {
   ],
 } as const;
 
-/**
- * Familiar Sri Lankan healthcare facilities (Government & Private)
- */
 export const SriLankanHospitals = {
   government: [
     'National Hospital of Sri Lanka (NHSL), Colombo',
@@ -98,9 +89,6 @@ export const SriLankanHospitals = {
   ],
 } as const;
 
-/**
- * Fictional Sri Lankan doctor profiles for UI testing and demonstration
- */
 export const SampleDoctors = [
   {
     id: 'doc-1',
@@ -139,9 +127,6 @@ export const SampleDoctors = [
   },
 ] as const;
 
-/**
- * Fictional Sri Lankan patient profiles for UI simulation
- */
 export const SamplePatients = {
   primary: {
     id: 'demo-patient-kasun',
@@ -202,15 +187,12 @@ export const SamplePatients = {
   },
 } as const;
 
-/**
- * Currency and date formatting helpers for Sri Lankan context
- */
 export function formatLKR(amount: number): string {
   return `Rs. ${amount.toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 export function formatSriLankanPhone(phone: string): string {
-  // Cleans and formats phone to +94 XX XXX XXXX
+  // Format phone to +94 XX XXX XXXX
   const cleaned = phone.replace(/[^0-9+]/g, '');
   if (cleaned.startsWith('+94') && cleaned.length === 12) {
     return `+94 ${cleaned.slice(3, 5)} ${cleaned.slice(5, 8)} ${cleaned.slice(8)}`;

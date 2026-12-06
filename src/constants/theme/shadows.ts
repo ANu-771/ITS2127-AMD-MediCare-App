@@ -1,7 +1,3 @@
-/**
- * MediCare+ Cross-Platform Shadows & Elevations
- */
-
 import { Platform, ViewStyle } from 'react-native';
 
 export const Shadows = {

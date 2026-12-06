@@ -1,7 +1,3 @@
-/**
- * Legacy theme re-export pointing to centralized Theme
- */
-
 import { Colors as ThemeColors } from './theme/colors';
 import { Spacing as ThemeSpacing, LayoutConstants } from './theme/spacing';
 
