@@ -52,7 +52,8 @@
           "photosPermission": "Allow MediCare+ to access your photos to attach prescription images.",
           "cameraPermission": "Allow MediCare+ to use your camera to scan and capture prescriptions."
         }
-      ]
+      ],
+      "@react-native-google-signin/google-signin"
     ],
     "experiments": {
       "typedRoutes": true,
