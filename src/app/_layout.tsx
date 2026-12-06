@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, StyleSheet, Text, View } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
@@ -9,7 +9,9 @@ import { Colors } from '@/constants/theme/colors';
 import { Typography } from '@/constants/theme/typography';
 import { Spacing } from '@/constants/theme/spacing';
 import { BorderRadius } from '@/constants/theme/borderRadius';
+import { notificationService } from '@/services/notificationService';
 import { useAuthStore } from '@/stores/authStore';
+import { useMedicationStore } from '@/stores/medicationStore';
 
 // Keep splash screen visible until auth state is checked
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -39,7 +41,12 @@ export default function RootLayout() {
   const segments = useSegments();
   const isInitialized = useAuthStore((s) => s.isInitialized);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const uid = useAuthStore((s) => s.firebaseUser?.uid || s.profile?.uid || '');
   const initializeAuthListener = useAuthStore((s) => s.initializeAuthListener);
+  const syncOnForeground = useMedicationStore((s) => s.syncOnForeground);
+  const setPendingNotificationMedicineId = useMedicationStore(
+    (s) => s.setPendingNotificationMedicineId
+  );
 
   // Listen for Firebase auth changes on startup
   useEffect(() => {
@@ -70,6 +77,43 @@ export default function RootLayout() {
       router.replace('/(auth)/login');
     }
   }, [isInitialized, isAuthenticated, segments, router]);
+
+  // Refresh overdue missed doses and 7-day reminders when returning to foreground
+  useEffect(() => {
+    if (!isInitialized || !isAuthenticated || !uid) return;
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        syncOnForeground(uid);
+      }
+    });
+    return () => {
+      sub.remove();
+    };
+  }, [isInitialized, isAuthenticated, uid, syncOnForeground]);
+
+  // Open the relevant medicine when a reminder notification is tapped
+  useEffect(() => {
+    if (!isInitialized || !isAuthenticated) return;
+
+    notificationService.getInitialNotificationData().then((data) => {
+      if (data?.medicineId) {
+        setPendingNotificationMedicineId(data.medicineId);
+        router.push('/(tabs)/medicines');
+      }
+    });
+
+    const unsubscribe = notificationService.subscribeToNotifications(
+      () => {},
+      (data) => {
+        if (data?.medicineId) {
+          setPendingNotificationMedicineId(data.medicineId);
+          router.push('/(tabs)/medicines');
+        }
+      }
+    );
+
+    return unsubscribe;
+  }, [isInitialized, isAuthenticated, router, setPendingNotificationMedicineId]);
 
   return (
     <SafeAreaProvider>

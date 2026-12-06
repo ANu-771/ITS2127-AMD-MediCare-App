@@ -76,6 +76,9 @@ export const MedicineFormModal: React.FC<MedicineFormModalProps> = ({
   const [endDate, setEndDate] = useState(initialMedicine?.endDate ?? '');
   const [notes, setNotes] = useState(initialMedicine?.notes ?? '');
   const [isActive, setIsActive] = useState(initialMedicine?.isActive ?? true);
+  const [remindersEnabled, setRemindersEnabled] = useState(
+    initialMedicine?.remindersEnabled ?? true
+  );
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const handleSave = async () => {
@@ -103,6 +106,7 @@ export const MedicineFormModal: React.FC<MedicineFormModalProps> = ({
       endDate: endDate.trim() ? endDate.trim() : null,
       notes: notes.trim(),
       isActive,
+      remindersEnabled: frequency === 'As Needed' ? false : remindersEnabled,
     });
   };
 
@@ -289,6 +293,28 @@ export const MedicineFormModal: React.FC<MedicineFormModalProps> = ({
                 trackColor={{ false: Colors.border.dark, true: Colors.primaryLight }}
                 thumbColor={isActive ? Colors.primaryDark : Colors.surfaceSubtle}
                 disabled={isSubmitting}
+              />
+            </View>
+
+            <View style={styles.statusRow}>
+              <View style={styles.statusTextWrap}>
+                <Text style={styles.statusLabel}>Medicine Reminders</Text>
+                <Text style={styles.statusSub}>
+                  {frequency === 'As Needed'
+                    ? 'As Needed medicines do not use scheduled notifications.'
+                    : 'Schedule local notifications for your daily dose times.'}
+                </Text>
+              </View>
+              <Switch
+                value={frequency === 'As Needed' ? false : remindersEnabled}
+                onValueChange={setRemindersEnabled}
+                trackColor={{ false: Colors.border.dark, true: Colors.primaryLight }}
+                thumbColor={
+                  remindersEnabled && frequency !== 'As Needed'
+                    ? Colors.primaryDark
+                    : Colors.surfaceSubtle
+                }
+                disabled={isSubmitting || frequency === 'As Needed' || !isActive}
               />
             </View>
 

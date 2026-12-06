@@ -21,6 +21,7 @@ import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { MedicineFormModal } from '@/components/medicines/MedicineFormModal';
 import { MedicineDetailModal } from '@/components/medicines/MedicineDetailModal';
+import { AdherenceCalendarView } from '@/components/medicines/AdherenceCalendarView';
 import { useAuthStore } from '@/stores/authStore';
 import { useMedicationStore } from '@/stores/medicationStore';
 import type {
@@ -32,7 +33,37 @@ import type {
   MedicineType,
 } from '@/types/medication';
 
-type ScreenTab = 'medicines' | 'history';
+type ScreenTab = 'medicines' | 'history' | 'adherence';
+
+function getDoseStatusMeta(status: DoseStatus): {
+  label: string;
+  variant: 'success' | 'warning' | 'error';
+  icon: keyof typeof Ionicons.glyphMap;
+  color: string;
+} {
+  if (status === 'taken') {
+    return {
+      label: 'Taken',
+      variant: 'success',
+      icon: 'checkmark-circle',
+      color: Colors.status.successText,
+    };
+  }
+  if (status === 'missed') {
+    return {
+      label: 'Missed',
+      variant: 'error',
+      icon: 'alert-circle',
+      color: Colors.status.errorText,
+    };
+  }
+  return {
+    label: 'Skipped',
+    variant: 'warning',
+    icon: 'remove-circle',
+    color: Colors.status.warningText,
+  };
+}
 
 function getTodayDateKey(): string {
   const now = new Date();
@@ -99,13 +130,18 @@ export default function MedicinesScreen() {
     doseLogs,
     isLoading,
     isSubmitting,
+    isReconciling,
     recordingDoseKey,
+    reminderPermissionGranted,
+    pendingNotificationMedicineId,
     error,
     loadMedicationData,
     addMedicine,
     updateMedicine,
     deleteMedicine,
     recordDose,
+    requestNotificationPermission,
+    setPendingNotificationMedicineId,
     clearError,
   } = useMedicationStore();
 
@@ -116,6 +152,14 @@ export default function MedicinesScreen() {
   const [editingMedicine, setEditingMedicine] = useState<Medicine | null>(null);
   const [detailMedicine, setDetailMedicine] = useState<Medicine | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+
+  const activeDetailMedicine = useMemo(() => {
+    if (detailMedicine) return detailMedicine;
+    if (!pendingNotificationMedicineId) return null;
+    return (
+      medicines.find((m) => m.medicineId === pendingNotificationMedicineId) || null
+    );
+  }, [detailMedicine, pendingNotificationMedicineId, medicines]);
 
   useEffect(() => {
     if (uid) {
@@ -173,6 +217,7 @@ export default function MedicinesScreen() {
   const openEditModal = (medicine: Medicine) => {
     clearError();
     setDetailMedicine(null);
+    setPendingNotificationMedicineId(null);
     setEditingMedicine(medicine);
     setFormModalVisible(true);
   };
@@ -205,8 +250,9 @@ export default function MedicinesScreen() {
           style: 'destructive',
           onPress: async () => {
             const ok = await deleteMedicine(uid, medicine.medicineId);
-            if (ok && detailMedicine?.medicineId === medicine.medicineId) {
+            if (ok && activeDetailMedicine?.medicineId === medicine.medicineId) {
               setDetailMedicine(null);
+              setPendingNotificationMedicineId(null);
             }
           },
         },
@@ -265,7 +311,7 @@ export default function MedicinesScreen() {
         >
           <Ionicons
             name="medkit-outline"
-            size={16}
+            size={15}
             color={activeTab === 'medicines' ? Colors.primaryDark : Colors.text.secondary}
           />
           <Text
@@ -273,8 +319,9 @@ export default function MedicinesScreen() {
               styles.tabPillText,
               activeTab === 'medicines' && styles.tabPillTextActive,
             ]}
+            numberOfLines={1}
           >
-            My Medicines ({medicines.length})
+            Medicines ({medicines.length})
           </Text>
         </TouchableOpacity>
 
@@ -287,7 +334,7 @@ export default function MedicinesScreen() {
         >
           <Ionicons
             name="time-outline"
-            size={16}
+            size={15}
             color={activeTab === 'history' ? Colors.primaryDark : Colors.text.secondary}
           />
           <Text
@@ -295,8 +342,32 @@ export default function MedicinesScreen() {
               styles.tabPillText,
               activeTab === 'history' && styles.tabPillTextActive,
             ]}
+            numberOfLines={1}
           >
-            Dose History ({doseLogs.length})
+            History ({doseLogs.length})
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[
+            styles.tabPill,
+            activeTab === 'adherence' && styles.tabPillActive,
+          ]}
+          onPress={() => setActiveTab('adherence')}
+        >
+          <Ionicons
+            name="calendar-outline"
+            size={15}
+            color={activeTab === 'adherence' ? Colors.primaryDark : Colors.text.secondary}
+          />
+          <Text
+            style={[
+              styles.tabPillText,
+              activeTab === 'adherence' && styles.tabPillTextActive,
+            ]}
+            numberOfLines={1}
+          >
+            Adherence
           </Text>
         </TouchableOpacity>
       </View>
@@ -306,13 +377,34 @@ export default function MedicinesScreen() {
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
-            refreshing={refreshing}
+            refreshing={refreshing || isReconciling}
             onRefresh={handleRefresh}
             tintColor={Colors.primary}
             colors={[Colors.primary]}
           />
         }
       >
+        {reminderPermissionGranted === false && (
+          <Card variant="outlined" style={styles.permissionBanner}>
+            <View style={styles.permissionRow}>
+              <Ionicons
+                name="notifications-off-outline"
+                size={18}
+                color={Colors.status.warningText}
+              />
+              <Text style={styles.permissionText}>
+                Dose reminders are off because notification permission was not granted.
+              </Text>
+              <Button
+                title="Enable"
+                onPress={requestNotificationPermission}
+                variant="outline"
+                size="sm"
+              />
+            </View>
+          </Card>
+        )}
+
         {error && (
           <Card variant="outlined" style={styles.errorCard}>
             <View style={styles.errorRow}>
@@ -444,6 +536,31 @@ export default function MedicinesScreen() {
                           {med.frequency}
                           {med.instructions ? ` • ${med.instructions}` : ''}
                         </Text>
+                        {med.isActive && med.scheduledTimes.length > 0 && (
+                          <View style={styles.reminderStatusRow}>
+                            <Ionicons
+                              name={
+                                med.remindersEnabled
+                                  ? 'notifications-outline'
+                                  : 'notifications-off-outline'
+                              }
+                              size={12}
+                              color={
+                                med.remindersEnabled
+                                  ? Colors.primaryDark
+                                  : Colors.text.muted
+                              }
+                            />
+                            <Text
+                              style={[
+                                styles.reminderStatusText,
+                                !med.remindersEnabled && styles.reminderStatusMuted,
+                              ]}
+                            >
+                              {med.remindersEnabled ? 'Reminders On' : 'Reminders Off'}
+                            </Text>
+                          </View>
+                        )}
                       </View>
                     </View>
                   </TouchableOpacity>
@@ -473,29 +590,22 @@ export default function MedicinesScreen() {
                               </View>
 
                               {recorded ? (
-                                <Badge
-                                  label={
-                                    recorded.status === 'taken' ? 'Taken' : 'Skipped'
-                                  }
-                                  variant={
-                                    recorded.status === 'taken' ? 'success' : 'warning'
-                                  }
-                                  icon={
-                                    <Ionicons
-                                      name={
-                                        recorded.status === 'taken'
-                                          ? 'checkmark-circle'
-                                          : 'remove-circle'
-                                      }
-                                      size={14}
-                                      color={
-                                        recorded.status === 'taken'
-                                          ? Colors.status.successText
-                                          : Colors.status.warningText
+                                (() => {
+                                  const meta = getDoseStatusMeta(recorded.status);
+                                  return (
+                                    <Badge
+                                      label={meta.label}
+                                      variant={meta.variant}
+                                      icon={
+                                        <Ionicons
+                                          name={meta.icon}
+                                          size={14}
+                                          color={meta.color}
+                                        />
                                       }
                                     />
-                                  }
-                                />
+                                  );
+                                })()
                               ) : (
                                 <View style={styles.doseBtnGroup}>
                                   <TouchableOpacity
@@ -627,7 +737,7 @@ export default function MedicinesScreen() {
               ))
             )}
           </>
-        ) : (
+        ) : activeTab === 'history' ? (
           <>
             {doseLogs.length === 0 ? (
               <Card variant="flat" style={styles.emptyCard}>
@@ -640,18 +750,17 @@ export default function MedicinesScreen() {
                 </Text>
               </Card>
             ) : (
-              doseLogs.map((log) => (
-                <Card key={log.doseId} variant="outlined" style={styles.historyCard}>
-                  <View style={styles.historyTopRow}>
-                    <View style={styles.historyMedInfo}>
-                      <Text style={styles.historyMedName}>{log.medicineName}</Text>
-                      <Text style={styles.historyDosage}>{log.dosage}</Text>
+              doseLogs.map((log) => {
+                const meta = getDoseStatusMeta(log.status);
+                return (
+                  <Card key={log.doseId} variant="outlined" style={styles.historyCard}>
+                    <View style={styles.historyTopRow}>
+                      <View style={styles.historyMedInfo}>
+                        <Text style={styles.historyMedName}>{log.medicineName}</Text>
+                        <Text style={styles.historyDosage}>{log.dosage}</Text>
+                      </View>
+                      <Badge label={meta.label} variant={meta.variant} />
                     </View>
-                    <Badge
-                      label={log.status === 'taken' ? 'Taken' : 'Skipped'}
-                      variant={log.status === 'taken' ? 'success' : 'warning'}
-                    />
-                  </View>
 
                   <View style={styles.historyMeta}>
                     <View style={styles.historyMetaRow}>
@@ -678,10 +787,13 @@ export default function MedicinesScreen() {
                       <Text style={styles.historyNotes}>Note: {log.notes}</Text>
                     ) : null}
                   </View>
-                </Card>
-              ))
+                  </Card>
+                );
+              })
             )}
           </>
+        ) : (
+          <AdherenceCalendarView medicines={medicines} doseLogs={doseLogs} />
         )}
       </ScrollView>
 
@@ -705,10 +817,13 @@ export default function MedicinesScreen() {
       />
 
       <MedicineDetailModal
-        visible={Boolean(detailMedicine)}
-        medicine={detailMedicine}
+        visible={Boolean(activeDetailMedicine)}
+        medicine={activeDetailMedicine}
         doseLogs={doseLogs}
-        onClose={() => setDetailMedicine(null)}
+        onClose={() => {
+          setDetailMedicine(null);
+          setPendingNotificationMedicineId(null);
+        }}
         onEdit={openEditModal}
         onDelete={confirmDeleteMedicine}
       />
@@ -1073,5 +1188,34 @@ const styles = StyleSheet.create({
     fontSize: Typography.fontSizes.xs,
     color: Colors.text.secondary,
     marginTop: 2,
+  },
+  permissionBanner: {
+    marginBottom: Spacing.md,
+    borderColor: Colors.status.warning,
+    backgroundColor: Colors.status.warningBg,
+  },
+  permissionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  permissionText: {
+    flex: 1,
+    fontSize: Typography.fontSizes.xs,
+    color: Colors.status.warningText,
+  },
+  reminderStatusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 4,
+  },
+  reminderStatusText: {
+    fontSize: Typography.fontSizes.xs,
+    fontWeight: Typography.fontWeights.medium,
+    color: Colors.primaryDark,
+  },
+  reminderStatusMuted: {
+    color: Colors.text.muted,
   },
 });

@@ -95,7 +95,7 @@ service cloud.firestore {
         && request.resource.data.doseId == doseId
         && request.resource.data.medicineId is string
         && request.resource.data.medicineId.size() > 0
-        && request.resource.data.status in ['taken', 'skipped']
+        && request.resource.data.status in ['taken', 'skipped', 'missed']
         && request.resource.data.scheduledDateTime is string
         && request.resource.data.scheduledDateTime.size() > 0;
       allow update: if isResourceOwner()
@@ -104,7 +104,7 @@ service cloud.firestore {
         && request.resource.data.doseId == resource.data.doseId
         && request.resource.data.medicineId == resource.data.medicineId
         && request.resource.data.scheduledDateTime == resource.data.scheduledDateTime
-        && request.resource.data.status in ['taken', 'skipped'];
+        && request.resource.data.status in ['taken', 'skipped', 'missed'];
     }
 
     // 4. Biometric and health records collection

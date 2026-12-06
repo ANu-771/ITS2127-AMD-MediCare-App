@@ -130,6 +130,20 @@ export const MedicineDetailModal: React.FC<MedicineDetailModalProps> = ({
             <View style={styles.divider} />
 
             <View style={styles.detailRow}>
+              <Text style={styles.detailLabel}>Local Reminders</Text>
+              <Text style={styles.detailValue}>
+                {!medicine.isActive
+                  ? 'Off (Medicine Inactive)'
+                  : medicine.frequency === 'As Needed'
+                    ? 'Off (As Needed)'
+                    : medicine.remindersEnabled
+                      ? 'Enabled'
+                      : 'Disabled'}
+              </Text>
+            </View>
+            <View style={styles.divider} />
+
+            <View style={styles.detailRow}>
               <Text style={styles.detailLabel}>Notes</Text>
               <Text style={styles.detailValue}>
                 {medicine.notes || 'None'}
@@ -178,8 +192,20 @@ export const MedicineDetailModal: React.FC<MedicineDetailModalProps> = ({
                     {log.notes ? <Text style={styles.logNotes}>{log.notes}</Text> : null}
                   </View>
                   <Badge
-                    label={log.status === 'taken' ? 'Taken' : 'Skipped'}
-                    variant={log.status === 'taken' ? 'success' : 'warning'}
+                    label={
+                      log.status === 'taken'
+                        ? 'Taken'
+                        : log.status === 'skipped'
+                          ? 'Skipped'
+                          : 'Missed'
+                    }
+                    variant={
+                      log.status === 'taken'
+                        ? 'success'
+                        : log.status === 'skipped'
+                          ? 'warning'
+                          : 'error'
+                    }
                   />
                 </View>
               </Card>
