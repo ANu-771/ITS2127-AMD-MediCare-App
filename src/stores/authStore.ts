@@ -1,26 +1,20 @@
-/**
- * Authentication and Patient Profile Zustand Store
- * Manages Firebase session restoration, current Firebase user, Firestore patient profile,
- * loading/error states, and full state cleanup on logout for strict account isolation.
- */
-
-import { create } from 'zustand';
-import type { User } from 'firebase/auth';
 import {
   authService,
   mapFirebaseAuthError,
   toAuthUserSummary,
 } from '@/services/authService';
 import { profileService } from '@/services/profileService';
-import { useMedicationStore } from '@/stores/medicationStore';
-import { useHealthStore } from '@/stores/healthStore';
 import { useAppointmentStore } from '@/stores/appointmentStore';
+import { useHealthStore } from '@/stores/healthStore';
+import { useMedicationStore } from '@/stores/medicationStore';
 import type {
   AuthUserSummary,
   PatientProfile,
   RegisterData,
   UpdateProfileData,
 } from '@/types/auth';
+import type { User } from 'firebase/auth';
+import { create } from 'zustand';
 
 interface AuthState {
   firebaseUser: AuthUserSummary | null;

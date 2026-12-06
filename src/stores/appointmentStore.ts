@@ -1,9 +1,5 @@
-/**
- * Doctor Appointments Zustand Store
- */
-
-import { create } from 'zustand';
 import { Appointment } from '@/types/appointment';
+import { create } from 'zustand';
 
 interface AppointmentState {
   appointments: Appointment[];
