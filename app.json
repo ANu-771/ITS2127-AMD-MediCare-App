@@ -4,7 +4,7 @@
     "slug": "medicare-plus",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/app-icon.png",
     "scheme": "medicare",
     "userInterfaceStyle": "light",
     "ios": {
@@ -14,10 +14,8 @@
     "android": {
       "package": "com.medicare.app",
       "adaptiveIcon": {
-        "backgroundColor": "#ECFDF5",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./assets/images/app-icon.png"
       },
       "predictiveBackGestureEnabled": false,
       "permissions": [
