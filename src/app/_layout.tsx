@@ -11,6 +11,7 @@ import { Spacing } from '@/constants/theme/spacing';
 import { BorderRadius } from '@/constants/theme/borderRadius';
 import { notificationService } from '@/services/notificationService';
 import { useAuthStore } from '@/stores/authStore';
+import { useAppointmentStore } from '@/stores/appointmentStore';
 import { useMedicationStore } from '@/stores/medicationStore';
 
 // Keep splash screen visible until auth state is checked
@@ -46,6 +47,12 @@ export default function RootLayout() {
   const syncOnForeground = useMedicationStore((s) => s.syncOnForeground);
   const setPendingNotificationMedicineId = useMedicationStore(
     (s) => s.setPendingNotificationMedicineId
+  );
+  const syncAppointmentsOnForeground = useAppointmentStore(
+    (s) => s.syncOnForeground
+  );
+  const setPendingNotificationAppointmentId = useAppointmentStore(
+    (s) => s.setPendingNotificationAppointmentId
   );
 
   // Listen for Firebase auth changes on startup
@@ -84,19 +91,29 @@ export default function RootLayout() {
     const sub = AppState.addEventListener('change', (nextState) => {
       if (nextState === 'active') {
         syncOnForeground(uid);
+        syncAppointmentsOnForeground(uid);
       }
     });
     return () => {
       sub.remove();
     };
-  }, [isInitialized, isAuthenticated, uid, syncOnForeground]);
+  }, [
+    isInitialized,
+    isAuthenticated,
+    uid,
+    syncOnForeground,
+    syncAppointmentsOnForeground,
+  ]);
 
-  // Open the relevant medicine when a reminder notification is tapped
+  // Open the relevant medicine or appointment when a reminder notification is tapped
   useEffect(() => {
     if (!isInitialized || !isAuthenticated) return;
 
     notificationService.getInitialNotificationData().then((data) => {
-      if (data?.medicineId) {
+      if (data?.appointmentId) {
+        setPendingNotificationAppointmentId(data.appointmentId);
+        router.push('/(tabs)/appointments');
+      } else if (data?.medicineId) {
         setPendingNotificationMedicineId(data.medicineId);
         router.push('/(tabs)/medicines');
       }
@@ -105,7 +122,10 @@ export default function RootLayout() {
     const unsubscribe = notificationService.subscribeToNotifications(
       () => {},
       (data) => {
-        if (data?.medicineId) {
+        if (data?.appointmentId) {
+          setPendingNotificationAppointmentId(data.appointmentId);
+          router.push('/(tabs)/appointments');
+        } else if (data?.medicineId) {
           setPendingNotificationMedicineId(data.medicineId);
           router.push('/(tabs)/medicines');
         }
@@ -113,7 +133,13 @@ export default function RootLayout() {
     );
 
     return unsubscribe;
-  }, [isInitialized, isAuthenticated, router, setPendingNotificationMedicineId]);
+  }, [
+    isInitialized,
+    isAuthenticated,
+    router,
+    setPendingNotificationMedicineId,
+    setPendingNotificationAppointmentId,
+  ]);
 
   return (
     <SafeAreaProvider>

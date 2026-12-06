@@ -140,14 +140,41 @@ service cloud.firestore {
         && request.resource.data.recordedAt.size() > 0;
     }
 
-    // 5. Doctor consultations and appointments collection
+    // 5. Doctor consultations and appointments collection (Phase 7)
     match /appointments/{appointmentId} {
       allow read: if isResourceOwner();
       allow delete: if isResourceOwner();
       allow create: if isIncomingOwner()
+        && request.resource.data.appointmentId == appointmentId
         && request.resource.data.doctorName is string
-        && request.resource.data.appointmentDate is string;
-      allow update: if isResourceOwner() && isIncomingOwner() && userIdImmutable();
+        && request.resource.data.doctorName.size() > 0
+        && request.resource.data.hospitalOrClinic is string
+        && request.resource.data.hospitalOrClinic.size() > 0
+        && request.resource.data.appointmentDate is string
+        && request.resource.data.appointmentDate.size() > 0
+        && request.resource.data.appointmentTime is string
+        && request.resource.data.appointmentTime.size() > 0
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() > 0
+        && request.resource.data.status in ['Upcoming', 'Completed', 'Cancelled']
+        && request.resource.data.reminderEnabled is bool;
+      allow update: if isResourceOwner()
+        && isIncomingOwner()
+        && userIdImmutable()
+        && request.resource.data.appointmentId == resource.data.appointmentId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.doctorName is string
+        && request.resource.data.doctorName.size() > 0
+        && request.resource.data.hospitalOrClinic is string
+        && request.resource.data.hospitalOrClinic.size() > 0
+        && request.resource.data.appointmentDate is string
+        && request.resource.data.appointmentDate.size() > 0
+        && request.resource.data.appointmentTime is string
+        && request.resource.data.appointmentTime.size() > 0
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() > 0
+        && request.resource.data.status in ['Upcoming', 'Completed', 'Cancelled']
+        && request.resource.data.reminderEnabled is bool;
     }
   }
 }
