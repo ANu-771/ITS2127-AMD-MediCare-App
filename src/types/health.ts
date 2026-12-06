@@ -1,36 +1,116 @@
-export type VitalType =
+export type HealthRecordType =
   | 'blood_pressure'
   | 'blood_glucose'
-  | 'heart_rate'
   | 'weight'
-  | 'temperature'
-  | 'spo2';
+  | 'heart_rate'
+  | 'temperature';
 
-export type GlucoseContext = 'fasting' | 'post_meal' | 'random' | 'before_bed';
-
-export type MetricStatus = 'normal' | 'warning' | 'critical';
+export type HealthRangeFilter = '7d' | '30d' | 'all';
 
 export interface HealthRecord {
-  id: string;
+  recordId: string;
   userId: string;
-  type: VitalType;
-  numericValue?: number | null; // Single number for glucose, heart rate, weight, etc.
-  systolic?: number | null; // For blood pressure
-  diastolic?: number | null; // For blood pressure
-  unit: string; // 'mmHg', 'mg/dL', 'bpm', 'kg', '°C', '%'
-  glucoseContext?: GlucoseContext | null;
-  recordedDate: string; // YYYY-MM-DD
-  recordedTime: string; // HH:mm
-  statusTag: MetricStatus;
-  notes?: string;
-  createdAt?: string;
+  recordType: HealthRecordType;
+  value: number;
+  secondaryValue: number | null;
+  unit: string;
+  recordedAt: string; // ISO timestamp representing patient's recorded local time
+  notes: string;
+  createdAt: string | null;
+  updatedAt: string | null;
 }
 
-export interface VitalSummary {
-  type: VitalType;
-  latestValue: string;
+export interface CreateHealthRecordInput {
+  recordType: HealthRecordType;
+  value: number;
+  secondaryValue?: number | null;
   unit: string;
-  statusTag: MetricStatus;
-  recordedDate: string;
-  trend: 'up' | 'down' | 'stable';
+  recordedAt: string;
+  notes?: string;
+}
+
+export type UpdateHealthRecordInput = Partial<CreateHealthRecordInput>;
+
+export interface HealthCategoryMeta {
+  type: HealthRecordType;
+  label: string;
+  shortLabel: string;
+  defaultUnit: string;
+  allowedUnits: string[];
+  icon: string;
+  accentColor: string;
+  tintBg: string;
+}
+
+export const HEALTH_RECORD_CATEGORIES: HealthCategoryMeta[] = [
+  {
+    type: 'blood_pressure',
+    label: 'Blood Pressure',
+    shortLabel: 'BP',
+    defaultUnit: 'mmHg',
+    allowedUnits: ['mmHg'],
+    icon: 'pulse',
+    accentColor: '#EF4444',
+    tintBg: '#FEE2E2',
+  },
+  {
+    type: 'blood_glucose',
+    label: 'Blood Glucose',
+    shortLabel: 'Glucose',
+    defaultUnit: 'mg/dL',
+    allowedUnits: ['mg/dL', 'mmol/L'],
+    icon: 'water',
+    accentColor: '#0284C7',
+    tintBg: '#E0F2FE',
+  },
+  {
+    type: 'weight',
+    label: 'Weight',
+    shortLabel: 'Weight',
+    defaultUnit: 'kg',
+    allowedUnits: ['kg'],
+    icon: 'fitness',
+    accentColor: '#10B981',
+    tintBg: '#ECFDF5',
+  },
+  {
+    type: 'heart_rate',
+    label: 'Heart Rate',
+    shortLabel: 'Heart Rate',
+    defaultUnit: 'BPM',
+    allowedUnits: ['BPM'],
+    icon: 'heart',
+    accentColor: '#F59E0B',
+    tintBg: '#FEF3C7',
+  },
+  {
+    type: 'temperature',
+    label: 'Body Temperature',
+    shortLabel: 'Temp',
+    defaultUnit: '°C',
+    allowedUnits: ['°C', '°F'],
+    icon: 'thermometer',
+    accentColor: '#8B5CF6',
+    tintBg: '#F3E8FF',
+  },
+];
+
+export interface HealthChartPoint {
+  recordId: string;
+  label: string;
+  fullDateLabel: string;
+  recordedAt: string;
+  primaryValue: number;
+  secondaryValue: number | null;
+  originalDisplay: string;
+}
+
+export interface HealthChartSeries {
+  recordType: HealthRecordType;
+  displayUnit: string;
+  hasMixedUnits: boolean;
+  points: HealthChartPoint[];
+  minValue: number;
+  maxValue: number;
+  latestPoint: HealthChartPoint | null;
 }
