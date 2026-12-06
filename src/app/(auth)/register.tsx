@@ -1,9 +1,3 @@
-/**
- * Patient Registration Screen
- * Creates a Firebase Auth account, sends email verification, and writes the
- * patient profile document at Firestore users/{uid}. Never saves passwords in Firestore.
- */
-
 import React, { useEffect, useState } from 'react';
 import {
   View,
@@ -105,7 +99,6 @@ export default function RegisterScreen() {
           showsVerticalScrollIndicator={false}
         >
           <View>
-            {/* Header */}
             <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
               <Ionicons name="arrow-back" size={24} color={Colors.text.primary} />
             </TouchableOpacity>
@@ -121,7 +114,6 @@ export default function RegisterScreen() {
               </Text>
             </View>
 
-            {/* Error or Notice Banner */}
             {error && (
               <View style={styles.errorBanner}>
                 <Ionicons name="alert-circle" size={18} color={Colors.status.error} />
@@ -136,7 +128,6 @@ export default function RegisterScreen() {
               </View>
             )}
 
-            {/* Input Fields */}
             <View style={styles.form}>
               <Input
                 label="Full Name"
@@ -243,14 +234,12 @@ export default function RegisterScreen() {
                 style={styles.signUpButton}
               />
 
-              {/* Divider */}
               <View style={styles.dividerRow}>
                 <View style={styles.dividerLine} />
                 <Text style={styles.dividerText}>OR</Text>
                 <View style={styles.dividerLine} />
               </View>
 
-              {/* Continue with Google */}
               <GoogleSignInButton
                 disabled={isLoading}
                 onSuccess={() => router.replace('/(tabs)')}
@@ -259,7 +248,6 @@ export default function RegisterScreen() {
             </View>
           </View>
 
-          {/* Footer Link */}
           <View style={styles.footer}>
             <Text style={styles.footerText}>Already have an account? </Text>
             <TouchableOpacity

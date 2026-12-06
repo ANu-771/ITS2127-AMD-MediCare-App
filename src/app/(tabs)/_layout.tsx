@@ -1,9 +1,3 @@
-/**
- * Main Application Tabs Layout (Protected Patient Routes)
- * Fresh light green healthcare navigation bar.
- * Redirects unauthenticated visitors to /(auth)/login and waits for auth init.
- */
-
 import React from 'react';
 import { Redirect, Tabs } from 'expo-router';
 import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';

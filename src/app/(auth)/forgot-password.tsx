@@ -1,8 +1,3 @@
-/**
- * Password Recovery Screen
- * Sends a Firebase Authentication password reset email cleanly with validation and loading state.
- */
-
 import React, { useEffect, useState } from 'react';
 import {
   View,

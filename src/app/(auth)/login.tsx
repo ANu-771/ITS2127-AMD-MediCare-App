@@ -1,8 +1,3 @@
-/**
- * Patient Login Screen
- * Supports Firebase Email/Password authentication and Google Sign-In.
- */
-
 import React, { useEffect, useState } from 'react';
 import {
   View,
@@ -77,7 +72,6 @@ export default function LoginScreen() {
           showsVerticalScrollIndicator={false}
         >
           <View>
-            {/* Header */}
             <TouchableOpacity style={styles.backButton} onPress={() => router.replace('/')}>
               <Ionicons name="arrow-back" size={24} color={Colors.text.primary} />
             </TouchableOpacity>
@@ -93,7 +87,6 @@ export default function LoginScreen() {
               </Text>
             </View>
 
-            {/* Error or Info Banner */}
             {error && (
               <View style={styles.errorBanner}>
                 <Ionicons name="alert-circle" size={18} color={Colors.status.error} />
@@ -108,7 +101,6 @@ export default function LoginScreen() {
               </View>
             )}
 
-            {/* Input Fields */}
             <View style={styles.form}>
               <Input
                 label="Email Address"
@@ -172,14 +164,12 @@ export default function LoginScreen() {
                 style={styles.signInButton}
               />
 
-              {/* Divider */}
               <View style={styles.dividerRow}>
                 <View style={styles.dividerLine} />
                 <Text style={styles.dividerText}>OR</Text>
                 <View style={styles.dividerLine} />
               </View>
 
-              {/* Continue with Google */}
               <GoogleSignInButton
                 disabled={isLoading}
                 onSuccess={() => router.replace('/(tabs)')}
@@ -188,7 +178,6 @@ export default function LoginScreen() {
             </View>
           </View>
 
-          {/* Footer Link */}
           <View style={styles.footer}>
             <Text style={styles.footerText}>Don&apos;t have an account? </Text>
             <TouchableOpacity
