@@ -7,7 +7,7 @@ export type IntakeFrequency =
   | 'Four Times Daily'
   | 'As Needed';
 
-export type DoseStatus = 'taken' | 'skipped';
+export type DoseStatus = 'taken' | 'skipped' | 'missed';
 
 export type MedicineFilterStatus = 'active' | 'inactive' | 'all';
 
@@ -64,6 +64,7 @@ export interface Medicine {
   endDate: string | null; // YYYY-MM-DD or null for ongoing
   notes: string;
   isActive: boolean;
+  remindersEnabled: boolean;
   createdAt: string | null;
   updatedAt: string | null;
 }
@@ -79,6 +80,7 @@ export interface CreateMedicineInput {
   endDate?: string | null;
   notes?: string;
   isActive?: boolean;
+  remindersEnabled?: boolean;
 }
 
 export type UpdateMedicineInput = Partial<CreateMedicineInput>;
@@ -104,11 +106,15 @@ export interface RecordDoseInput {
   notes?: string;
 }
 
+export type AdherenceRating = 'good' | 'partial' | 'poor' | 'none';
+
 export interface DailyAdherence {
   date: string;
   totalDoses: number;
   takenDoses: number;
   skippedDoses: number;
   missedDoses: number;
-  percentage: number;
+  percentage: number | null;
+  rating: AdherenceRating;
+  logs: DoseLog[];
 }

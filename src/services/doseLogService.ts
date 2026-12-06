@@ -1,5 +1,6 @@
 import { db } from '@/services/firebase/config';
-import type { DoseLog, DoseStatus, RecordDoseInput } from '@/types/medication';
+import { findOverdueScheduledDoses } from '@/services/adherenceService';
+import type { DoseLog, DoseStatus, Medicine, RecordDoseInput } from '@/types/medication';
 import {
   collection,
   doc,
@@ -167,6 +168,41 @@ export const doseLogService = {
       recordedAt: new Date().toISOString(),
       ...(trimmedNotes ? { notes: trimmedNotes } : {}),
     };
+  },
+
+  // Create missed records for overdue scheduled doses without overwriting Taken or Skipped
+  async reconcileMissedDoses(
+    userId: string,
+    medicines: Medicine[],
+    existingLogs: DoseLog[],
+    now: Date = new Date()
+  ): Promise<DoseLog[]> {
+    if (!userId || medicines.length === 0) return [];
+
+    const overdueSlots = findOverdueScheduledDoses(medicines, existingLogs, now);
+    if (overdueSlots.length === 0) return [];
+
+    const newlyRecorded: DoseLog[] = [];
+
+    for (const slot of overdueSlots) {
+      try {
+        const created = await this.recordDose(userId, {
+          medicineId: slot.medicineId,
+          medicineName: slot.medicineName,
+          dosage: slot.dosage,
+          status: 'missed',
+          scheduledDateTime: slot.scheduledDateTime,
+        });
+        newlyRecorded.push(created);
+      } catch (err) {
+        // Ignore duplicate errors if another request already recorded this dose
+        if (!(err instanceof DuplicateDoseError)) {
+          throw err;
+        }
+      }
+    }
+
+    return newlyRecorded;
   },
 };
 

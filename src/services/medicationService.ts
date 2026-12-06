@@ -68,6 +68,8 @@ function mapDocToMedicine(docId: string, data: DocumentData): Medicine {
     endDate: typeof data.endDate === 'string' && data.endDate ? data.endDate : null,
     notes: typeof data.notes === 'string' ? data.notes : '',
     isActive: typeof data.isActive === 'boolean' ? data.isActive : true,
+    remindersEnabled:
+      typeof data.remindersEnabled === 'boolean' ? data.remindersEnabled : true,
     createdAt: serializeTimestamp(data.createdAt),
     updatedAt: serializeTimestamp(data.updatedAt),
   };
@@ -178,6 +180,8 @@ export const medicationService = {
       endDate: input.endDate && input.endDate.trim() ? input.endDate.trim() : null,
       notes: (input.notes || '').trim(),
       isActive: input.isActive !== undefined ? input.isActive : true,
+      remindersEnabled:
+        input.remindersEnabled !== undefined ? input.remindersEnabled : true,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
@@ -253,6 +257,9 @@ export const medicationService = {
     }
     if (updates.isActive !== undefined) {
       sanitizedUpdates.isActive = updates.isActive;
+    }
+    if (updates.remindersEnabled !== undefined) {
+      sanitizedUpdates.remindersEnabled = updates.remindersEnabled;
     }
 
     await updateDoc(docRef, sanitizedUpdates);

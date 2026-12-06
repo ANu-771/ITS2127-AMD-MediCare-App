@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { medicationService } from '@/services/medicationService';
 import { doseLogService } from '@/services/doseLogService';
+import { notificationService } from '@/services/notificationService';
 import type {
   CreateMedicineInput,
   DoseLog,
@@ -23,14 +24,31 @@ function mapFirestoreError(error: unknown): string {
   return err.message || 'Unable to complete medication operation.';
 }
 
+function sortDoseLogsNewestFirst(logs: DoseLog[]): DoseLog[] {
+  return [...logs].sort((a, b) => {
+    const timeA = a.recordedAt
+      ? new Date(a.recordedAt).getTime()
+      : new Date(a.scheduledDateTime).getTime() || 0;
+    const timeB = b.recordedAt
+      ? new Date(b.recordedAt).getTime()
+      : new Date(b.scheduledDateTime).getTime() || 0;
+    return timeB - timeA;
+  });
+}
+
 interface MedicationState {
   medicines: Medicine[];
   doseLogs: DoseLog[];
   isLoading: boolean;
   isSubmitting: boolean;
+  isReconciling: boolean;
   recordingDoseKey: string | null;
+  reminderPermissionGranted: boolean | null;
+  pendingNotificationMedicineId: string | null;
   error: string | null;
+
   loadMedicationData: (userId: string) => Promise<void>;
+  syncOnForeground: (userId: string) => Promise<void>;
   addMedicine: (userId: string, input: CreateMedicineInput) => Promise<Medicine | null>;
   updateMedicine: (
     userId: string,
@@ -43,8 +61,10 @@ interface MedicationState {
     input: RecordDoseInput,
     slotKey: string
   ) => Promise<{ ok: boolean; errorMessage?: string }>;
+  requestNotificationPermission: () => Promise<boolean>;
+  setPendingNotificationMedicineId: (medicineId: string | null) => void;
   clearError: () => void;
-  // Clear medication data when the user logs out
+  // Clear medication data and scheduled reminders when the user logs out
   reset: () => void;
 }
 
@@ -53,20 +73,45 @@ export const useMedicationStore = create<MedicationState>((set, get) => ({
   doseLogs: [],
   isLoading: false,
   isSubmitting: false,
+  isReconciling: false,
   recordingDoseKey: null,
+  reminderPermissionGranted: null,
+  pendingNotificationMedicineId: null,
   error: null,
 
   loadMedicationData: async (userId: string) => {
     if (!userId) return;
     set({ isLoading: true, error: null });
     try {
-      const [medicines, doseLogs] = await Promise.all([
+      const [medicines, initialLogs] = await Promise.all([
         medicationService.getMedicines(userId),
         doseLogService.getDoseHistory(userId),
       ]);
+
+      // Check for overdue scheduled doses without overwriting existing records
+      let mergedLogs = initialLogs;
+      try {
+        const newlyMissed = await doseLogService.reconcileMissedDoses(
+          userId,
+          medicines,
+          initialLogs
+        );
+        if (newlyMissed.length > 0) {
+          mergedLogs = sortDoseLogsNewestFirst([...newlyMissed, ...initialLogs]);
+        }
+      } catch {
+        // Keep fetched logs if offline missed-dose sync fails
+      }
+
+      const syncResult = await notificationService.syncAllMedicineReminders(
+        medicines,
+        false
+      );
+
       set({
         medicines,
-        doseLogs,
+        doseLogs: mergedLogs,
+        reminderPermissionGranted: syncResult.permissionGranted,
         isLoading: false,
         error: null,
       });
@@ -78,13 +123,59 @@ export const useMedicationStore = create<MedicationState>((set, get) => ({
     }
   },
 
+  // Refresh overdue missed doses and 7-day reminders when returning to foreground
+  syncOnForeground: async (userId: string) => {
+    if (!userId || get().isReconciling || get().isLoading) return;
+    set({ isReconciling: true });
+    try {
+      const medicines =
+        get().medicines.length > 0
+          ? get().medicines
+          : await medicationService.getMedicines(userId);
+      const currentLogs =
+        get().doseLogs.length > 0
+          ? get().doseLogs
+          : await doseLogService.getDoseHistory(userId);
+
+      const newlyMissed = await doseLogService.reconcileMissedDoses(
+        userId,
+        medicines,
+        currentLogs
+      );
+
+      const syncResult = await notificationService.syncAllMedicineReminders(
+        medicines,
+        false
+      );
+
+      set((state) => ({
+        medicines,
+        doseLogs:
+          newlyMissed.length > 0
+            ? sortDoseLogsNewestFirst([...newlyMissed, ...state.doseLogs])
+            : state.doseLogs,
+        reminderPermissionGranted: syncResult.permissionGranted,
+        isReconciling: false,
+      }));
+    } catch {
+      set({ isReconciling: false });
+    }
+  },
+
   addMedicine: async (userId: string, input: CreateMedicineInput) => {
     if (get().isSubmitting) return null;
     set({ isSubmitting: true, error: null });
     try {
       const created = await medicationService.addMedicine(userId, input);
+      const schedResult = await notificationService.scheduleMedicineReminders(
+        created,
+        created.remindersEnabled
+      );
       set((state) => ({
         medicines: [created, ...state.medicines],
+        reminderPermissionGranted: created.remindersEnabled
+          ? schedResult.permissionGranted
+          : state.reminderPermissionGranted,
         isSubmitting: false,
         error: null,
       }));
@@ -107,10 +198,19 @@ export const useMedicationStore = create<MedicationState>((set, get) => ({
     set({ isSubmitting: true, error: null });
     try {
       const updated = await medicationService.updateMedicine(userId, medicineId, updates);
+      // Cancel old reminders and reschedule based on the updated medicine state
+      const schedResult = await notificationService.scheduleMedicineReminders(
+        updated,
+        updated.isActive && updated.remindersEnabled
+      );
       set((state) => ({
         medicines: state.medicines.map((m) =>
           m.medicineId === medicineId ? updated : m
         ),
+        reminderPermissionGranted:
+          updated.isActive && updated.remindersEnabled
+            ? schedResult.permissionGranted
+            : state.reminderPermissionGranted,
         isSubmitting: false,
         error: null,
       }));
@@ -129,6 +229,7 @@ export const useMedicationStore = create<MedicationState>((set, get) => ({
     set({ isSubmitting: true, error: null });
     try {
       await medicationService.deleteMedicine(userId, medicineId);
+      await notificationService.cancelMedicineReminders(medicineId);
       set((state) => ({
         medicines: state.medicines.filter((m) => m.medicineId !== medicineId),
         doseLogs: state.doseLogs.filter((d) => d.medicineId !== medicineId),
@@ -153,7 +254,7 @@ export const useMedicationStore = create<MedicationState>((set, get) => ({
     try {
       const createdLog = await doseLogService.recordDose(userId, input);
       set((state) => ({
-        doseLogs: [createdLog, ...state.doseLogs],
+        doseLogs: sortDoseLogsNewestFirst([createdLog, ...state.doseLogs]),
         recordingDoseKey: null,
         error: null,
       }));
@@ -168,18 +269,34 @@ export const useMedicationStore = create<MedicationState>((set, get) => ({
     }
   },
 
+  requestNotificationPermission: async () => {
+    const granted = await notificationService.ensurePermissions(true);
+    if (granted) {
+      await notificationService.syncAllMedicineReminders(get().medicines, false);
+    }
+    set({ reminderPermissionGranted: granted });
+    return granted;
+  },
+
+  setPendingNotificationMedicineId: (medicineId: string | null) =>
+    set({ pendingNotificationMedicineId: medicineId }),
+
   clearError: () => set({ error: null }),
 
-  // Clear medication data when the user logs out
-  reset: () =>
+  reset: () => {
+    notificationService.cancelAllReminders().catch(() => {});
     set({
       medicines: [],
       doseLogs: [],
       isLoading: false,
       isSubmitting: false,
+      isReconciling: false,
       recordingDoseKey: null,
+      reminderPermissionGranted: null,
+      pendingNotificationMedicineId: null,
       error: null,
-    }),
+    });
+  },
 }));
 
 export default useMedicationStore;
