@@ -5,8 +5,6 @@ interface AppointmentState {
   appointments: Appointment[];
   isLoading: boolean;
   error: string | null;
-
-  // Actions
   setAppointments: (appointments: Appointment[]) => void;
   addAppointment: (appointment: Appointment) => void;
   updateAppointment: (id: string, updates: Partial<Appointment>) => void;

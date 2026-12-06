@@ -1,9 +1,3 @@
-/**
- * Authentication Service (Firebase Authentication Client SDK)
- * Handles Email/Password Auth, Google OAuth Credential Auth, Email Verification,
- * Password Reset, Session Observation, Validation, and Friendly Error Mapping.
- */
-
 import {
   User,
   createUserWithEmailAndPassword,
@@ -24,9 +18,6 @@ import type { AuthUserSummary, PatientProfile, RegisterData } from '@/types/auth
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/**
- * Extracts a clean, UI-safe user summary from a Firebase User object.
- */
 export function toAuthUserSummary(user: User): AuthUserSummary {
   return {
     uid: user.uid,
@@ -38,9 +29,7 @@ export function toAuthUserSummary(user: User): AuthUserSummary {
   };
 }
 
-/**
- * Translates Firebase Auth & Firestore error codes into clear, patient-friendly messages.
- */
+// Convert Firebase error codes into readable messages for the UI
 export function mapFirebaseAuthError(error: unknown): string {
   if (!error || typeof error !== 'object') {
     return 'An unexpected authentication error occurred. Please try again.';
@@ -79,9 +68,6 @@ export function mapFirebaseAuthError(error: unknown): string {
   }
 }
 
-/**
- * Form Validation Helpers
- */
 export const authValidation = {
   validateFullName(fullName: string): string | null {
     const trimmed = fullName.trim();
@@ -115,7 +101,7 @@ export const authValidation = {
   validatePhoneNumber(phoneNumber: string): string | null {
     const cleaned = phoneNumber.replace(/[\s()-]/g, '');
     if (!cleaned) return 'Phone number is required.';
-    // Accepts Sri Lankan (+94XXXXXXXXX or 07XXXXXXXX) and standard international numbers (9-15 digits)
+    // Accept Sri Lankan (+94 / 07...) and standard 9-15 digit numbers
     if (!/^\+?[0-9]{9,15}$/.test(cleaned)) {
       return 'Enter a valid Sri Lankan phone number (e.g. +94 77 123 4567).';
     }
@@ -130,11 +116,7 @@ export interface AuthResult {
 }
 
 export const authService = {
-  /**
-   * Register a new patient with Email & Password, send verification email,
-   * and create their Firestore profile at users/{uid}.
-   * Passwords are never saved to Firestore.
-   */
+  // Register user, send verification email, and create users/{uid} profile
   async registerWithEmail(data: RegisterData): Promise<AuthResult> {
     const credential = await createUserWithEmailAndPassword(
       auth,
@@ -144,12 +126,11 @@ export const authService = {
 
     const user = credential.user;
 
-    // Update Firebase Auth display name
     await updateFirebaseAuthProfile(user, {
       displayName: data.fullName.trim(),
     });
 
-    // Send verification email (best-effort so profile creation still completes if throttled)
+    // Send verification email without blocking registration if throttled
     let verificationEmailSent = false;
     try {
       await sendEmailVerification(user);
@@ -158,7 +139,7 @@ export const authService = {
       console.warn('[MediCare+ Auth] Verification email could not be sent immediately:', verifyError);
     }
 
-    // Create Firestore patient profile document at users/{uid}
+    // Save patient profile in Firestore (no password stored)
     const profile = await profileService.createProfile({
       uid: user.uid,
       fullName: data.fullName.trim(),
@@ -172,21 +153,13 @@ export const authService = {
     return { user, profile, verificationEmailSent };
   },
 
-  /**
-   * Sign in an existing patient with Email & Password.
-   * Loads their Firestore profile without overwriting existing data.
-   */
   async loginWithEmail(email: string, password: string): Promise<AuthResult> {
     const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
     const profile = await profileService.ensureProfileExists(credential.user);
     return { user: credential.user, profile };
   },
 
-  /**
-   * Authenticate with Firebase using a Google OAuth ID token.
-   * Creates a Firestore patient profile for first-time Google users;
-   * preserves existing profiles without duplication for returning users.
-   */
+  // Sign in with Google ID token and create profile only for new users
   async signInWithGoogleIdToken(idToken: string): Promise<AuthResult> {
     if (!idToken) {
       throw new Error('Google sign-in did not return an ID token.');
@@ -198,16 +171,10 @@ export const authService = {
     return { user: result.user, profile };
   },
 
-  /**
-   * Send a Firebase password reset email.
-   */
   async sendPasswordReset(email: string): Promise<void> {
     await sendPasswordResetEmail(auth, email.trim());
   },
 
-  /**
-   * Re-send email verification to the currently signed-in patient.
-   */
   async resendVerificationEmail(): Promise<void> {
     const currentUser = auth.currentUser;
     if (!currentUser) {
@@ -216,9 +183,6 @@ export const authService = {
     await sendEmailVerification(currentUser);
   },
 
-  /**
-   * Reload the current Firebase user so emailVerified reflects recent confirmation.
-   */
   async reloadCurrentUser(): Promise<User | null> {
     const currentUser = auth.currentUser;
     if (!currentUser) return null;
@@ -226,16 +190,10 @@ export const authService = {
     return auth.currentUser;
   },
 
-  /**
-   * Sign out the current patient from Firebase Authentication.
-   */
   async logout(): Promise<void> {
     await signOut(auth);
   },
 
-  /**
-   * Observe Firebase Authentication session changes (initial restore, login, logout).
-   */
   subscribeToAuthState(callback: (user: User | null) => void): Unsubscribe {
     return onAuthStateChanged(auth, callback);
   },

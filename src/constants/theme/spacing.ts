@@ -1,8 +1,3 @@
-/**
- * MediCare+ Spacing Tokens
- * 4px scale base
- */
-
 export const Spacing = {
   none: 0,
   xxs: 2,

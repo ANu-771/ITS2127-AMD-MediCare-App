@@ -1,9 +1,3 @@
-/**
- * Google OAuth Configuration Helper for MediCare+ (Expo SDK 58 + Firebase Auth)
- * Reads OAuth 2.0 Client IDs strictly from environment variables (never hardcoded or invented).
- * No OAuth client secrets are stored or used in the mobile application.
- */
-
 import { Platform } from 'react-native';
 import { makeRedirectUri } from 'expo-auth-session';
 

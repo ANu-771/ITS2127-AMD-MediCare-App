@@ -1,9 +1,3 @@
-/**
- * Firebase Client SDK Initialization for MediCare+
- * Configures singleton App, React Native AsyncStorage Auth Persistence,
- * Cloud Firestore, and Firebase Storage.
- */
-
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FirebaseApp, getApp, getApps, initializeApp } from 'firebase/app';
@@ -12,7 +6,6 @@ import type { Auth, Persistence } from 'firebase/auth';
 import { Firestore, getFirestore } from 'firebase/firestore';
 import { FirebaseStorage, getStorage } from 'firebase/storage';
 
-// 1. Read Firebase configuration from environment variables
 export const firebaseConfig = {
   apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY || '',
   authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN || '',
@@ -22,7 +15,6 @@ export const firebaseConfig = {
   appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID || '',
 };
 
-// 2. Validate configuration variables
 export interface ValidationResult {
   isValid: boolean;
   missingKeys: string[];
@@ -44,8 +36,7 @@ export function validateFirebaseConfig(): ValidationResult {
   };
 }
 
-// 3. Safe Firebase App Singleton Initialization
-// Prevents duplicate Firebase app initialization errors during Fast Refresh or re-renders
+// Keep a single Firebase app instance across Fast Refresh reloads
 const validation = validateFirebaseConfig();
 if (!validation.isValid) {
   const errorMessage =
@@ -68,12 +59,7 @@ try {
   throw error;
 }
 
-/**
- * Initialize Firebase Auth safely with platform-appropriate session persistence.
- * - On iOS / Android: uses AsyncStorage via getReactNativePersistence so sessions survive app restarts.
- * - On Web: uses Firebase Auth browser persistence (IndexedDB / localStorage) via getAuth.
- * - Handles auth/already-initialized safely across Fast Refresh reloads.
- */
+// Use AsyncStorage on iOS/Android so login persists after closing the app
 function initializeFirebaseAuth(firebaseApp: FirebaseApp): Auth {
   if (Platform.OS === 'web') {
     return FirebaseAuth.getAuth(firebaseApp);
@@ -101,15 +87,11 @@ function initializeFirebaseAuth(firebaseApp: FirebaseApp): Auth {
   }
 }
 
-// 4. Initialize required Firebase BaaS services
 export const app: FirebaseApp = firebaseAppInstance;
 export const auth: Auth = initializeFirebaseAuth(app);
 export const db: Firestore = getFirestore(app);
 export const storage: FirebaseStorage = getStorage(app);
 
-/**
- * Diagnostic helper to verify Firebase service readiness
- */
 export function getFirebaseDiagnostics(): {
   isConfigured: boolean;
   projectId: string;

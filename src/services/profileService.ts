@@ -1,9 +1,3 @@
-/**
- * Patient Profile Service (Cloud Firestore)
- * Manages CRUD operations for patient profiles at users/{uid}.
- * Never stores passwords and always preserves createdAt on updates.
- */
-
 import type { User } from 'firebase/auth';
 import {
   doc,
@@ -23,9 +17,6 @@ import type {
 
 const USERS_COLLECTION = 'users';
 
-/**
- * Safely converts a Firestore Timestamp, Date, or string into an ISO string.
- */
 function serializeTimestamp(value: unknown): string | null {
   if (!value) return null;
   if (value instanceof Timestamp) {
@@ -40,9 +31,6 @@ function serializeTimestamp(value: unknown): string | null {
   return null;
 }
 
-/**
- * Maps a raw Firestore document into a strictly typed PatientProfile.
- */
 function mapDocToProfile(uid: string, data: DocumentData): PatientProfile {
   return {
     uid: typeof data.uid === 'string' && data.uid ? data.uid : uid,
@@ -65,10 +53,7 @@ function mapDocToProfile(uid: string, data: DocumentData): PatientProfile {
 }
 
 export const profileService = {
-  /**
-   * Fetch a patient's Firestore profile by UID (users/{uid}).
-   * Returns null if the profile document does not exist yet.
-   */
+  // Get patient profile from users/{uid}
   async getProfile(uid: string): Promise<PatientProfile | null> {
     if (!uid) {
       throw new Error('User UID is required to load profile.');
@@ -84,10 +69,7 @@ export const profileService = {
     return mapDocToProfile(uid, snapshot.data());
   },
 
-  /**
-   * Create a new patient profile document at users/{uid}.
-   * If a document already exists, returns it without overwriting existing data.
-   */
+  // Create users/{uid} only if it does not already exist
   async createProfile(input: CreateProfileInput): Promise<PatientProfile> {
     const docRef = doc(db, USERS_COLLECTION, input.uid);
     const existingSnap = await getDoc(docRef);
@@ -131,10 +113,7 @@ export const profileService = {
     };
   },
 
-  /**
-   * Ensures a Firestore profile exists for an authenticated Firebase user.
-   * Used during login and Google Sign-In so existing profiles are NEVER overwritten.
-   */
+  // Create a profile on first login without overwriting existing profiles
   async ensureProfileExists(
     firebaseUser: User,
     extra?: { fullName?: string; phoneNumber?: string }
@@ -159,10 +138,7 @@ export const profileService = {
     });
   },
 
-  /**
-   * Update editable fields of the authenticated patient's profile.
-   * Explicitly preserves uid, email, and createdAt while updating updatedAt.
-   */
+  // Update editable profile fields and keep createdAt unchanged
   async updateProfile(uid: string, updates: UpdateProfileData): Promise<PatientProfile> {
     if (!uid) {
       throw new Error('User UID is required to update profile.');
@@ -170,7 +146,7 @@ export const profileService = {
 
     const docRef = doc(db, USERS_COLLECTION, uid);
 
-    // Whitelist only editable profile fields (never allow uid, email, createdAt, or password writes)
+    // Only allow editable profile fields (never uid, email, createdAt, or password)
     const sanitizedUpdates: Record<string, unknown> = {
       updatedAt: serverTimestamp(),
     };

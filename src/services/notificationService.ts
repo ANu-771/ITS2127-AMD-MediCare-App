@@ -1,12 +1,6 @@
-/**
- * Notification Service (Expo Notifications)
- * Reusable client service for scheduling local reminders for medications, doses, and refills.
- */
-
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
-// Configure notification behavior
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowAlert: true,
@@ -19,9 +13,6 @@ Notifications.setNotificationHandler({
 });
 
 export const notificationService = {
-  /**
-   * Request permissions and create notification channel for Android
-   */
   async setupNotifications(): Promise<boolean> {
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('medication-reminders', {
@@ -43,9 +34,6 @@ export const notificationService = {
     return finalStatus === 'granted';
   },
 
-  /**
-   * Schedule recurring daily dose reminder
-   */
   async scheduleDoseReminder(
     medicineName: string,
     dosage: string,
@@ -66,9 +54,6 @@ export const notificationService = {
     });
   },
 
-  /**
-   * Cancel a scheduled notification by identifier
-   */
   async cancelNotification(notificationId: string): Promise<void> {
     await Notifications.cancelScheduledNotificationAsync(notificationId);
   },

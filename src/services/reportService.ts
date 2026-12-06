@@ -1,8 +1,3 @@
-/**
- * PDF Report Service (Expo Print & Expo Sharing)
- * Compiles clinical summary HTML templates and shares high-resolution PDF health reports.
- */
-
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 
@@ -15,9 +10,6 @@ export interface ReportData {
 }
 
 export const reportService = {
-  /**
-   * Generate formatted clinical HTML summary template
-   */
   generateHtmlTemplate(data: ReportData): string {
     return `
       <!DOCTYPE html>
@@ -63,9 +55,6 @@ export const reportService = {
     `;
   },
 
-  /**
-   * Render HTML to PDF and trigger native device share dialog
-   */
   async exportHealthReportPdf(data: ReportData): Promise<void> {
     const html = this.generateHtmlTemplate(data);
     const { uri } = await Print.printToFileAsync({ html });
