@@ -22,6 +22,11 @@ import { Button } from '@/components/common/Button';
 import { MedicineFormModal } from '@/components/medicines/MedicineFormModal';
 import { MedicineDetailModal } from '@/components/medicines/MedicineDetailModal';
 import { AdherenceCalendarView } from '@/components/medicines/AdherenceCalendarView';
+import {
+  formatMedicineScheduleSummary,
+  getScheduledTimesForDate,
+  isPrnMedicine,
+} from '@/services/scheduleService';
 import { useAuthStore } from '@/stores/authStore';
 import { useMedicationStore } from '@/stores/medicationStore';
 import type {
@@ -533,10 +538,13 @@ export default function MedicinesScreen() {
                           {med.medicineType} • {med.dosage}
                         </Text>
                         <Text style={styles.medSchedule}>
-                          {med.frequency}
+                          {med.frequency === 'Custom Interval' ||
+                          med.frequency === 'Specific Times'
+                            ? `${med.frequency} (${formatMedicineScheduleSummary(med)})`
+                            : med.frequency}
                           {med.instructions ? ` • ${med.instructions}` : ''}
                         </Text>
-                        {med.isActive && med.scheduledTimes.length > 0 && (
+                        {med.isActive && !isPrnMedicine(med) && (
                           <View style={styles.reminderStatusRow}>
                             <Ionicons
                               name={
@@ -569,8 +577,54 @@ export default function MedicinesScreen() {
                     <View style={styles.doseSection}>
                       <Text style={styles.doseSectionLabel}>Today&apos;s Doses</Text>
 
-                      {med.scheduledTimes.length > 0 ? (
-                        med.scheduledTimes.map((timeSlot) => {
+                      {isPrnMedicine(med) ? (
+                        <View style={styles.doseSlotRow}>
+                          <Text style={styles.prnText}>As Needed (PRN)</Text>
+                          <View style={styles.doseBtnGroup}>
+                            <TouchableOpacity
+                              style={[
+                                styles.doseActionBtn,
+                                styles.takeBtn,
+                                Boolean(recordingDoseKey) && styles.disabledBtn,
+                              ]}
+                              disabled={Boolean(recordingDoseKey)}
+                              onPress={() =>
+                                handleRecordDose(med, 'taken', getCurrentTimeSlot())
+                              }
+                            >
+                              <Ionicons
+                                name="checkmark"
+                                size={14}
+                                color={Colors.text.inverse}
+                              />
+                              <Text style={styles.takeBtnText}>Record Taken</Text>
+                            </TouchableOpacity>
+
+                            <TouchableOpacity
+                              style={[
+                                styles.doseActionBtn,
+                                styles.skipBtn,
+                                Boolean(recordingDoseKey) && styles.disabledBtn,
+                              ]}
+                              disabled={Boolean(recordingDoseKey)}
+                              onPress={() =>
+                                handleRecordDose(med, 'skipped', getCurrentTimeSlot())
+                              }
+                            >
+                              <Text style={styles.skipBtnText}>Skip</Text>
+                            </TouchableOpacity>
+                          </View>
+                        </View>
+                      ) : (() => {
+                        const todaySlots = getScheduledTimesForDate(med, todayDateKey);
+                        if (todaySlots.length === 0) {
+                          return (
+                            <Text style={styles.prnText}>
+                              No scheduled doses due today.
+                            </Text>
+                          );
+                        }
+                        return todaySlots.map((timeSlot) => {
                           const scheduledDateTime = `${todayDateKey}T${timeSlot}`;
                           const slotKey = `${med.medicineId}__${scheduledDateTime}`;
                           const recorded = doseLookup.get(slotKey);
@@ -651,46 +705,8 @@ export default function MedicinesScreen() {
                               )}
                             </View>
                           );
-                        })
-                      ) : (
-                        <View style={styles.doseSlotRow}>
-                          <Text style={styles.prnText}>As Needed (PRN)</Text>
-                          <View style={styles.doseBtnGroup}>
-                            <TouchableOpacity
-                              style={[
-                                styles.doseActionBtn,
-                                styles.takeBtn,
-                                Boolean(recordingDoseKey) && styles.disabledBtn,
-                              ]}
-                              disabled={Boolean(recordingDoseKey)}
-                              onPress={() =>
-                                handleRecordDose(med, 'taken', getCurrentTimeSlot())
-                              }
-                            >
-                              <Ionicons
-                                name="checkmark"
-                                size={14}
-                                color={Colors.text.inverse}
-                              />
-                              <Text style={styles.takeBtnText}>Record Taken</Text>
-                            </TouchableOpacity>
-
-                            <TouchableOpacity
-                              style={[
-                                styles.doseActionBtn,
-                                styles.skipBtn,
-                                Boolean(recordingDoseKey) && styles.disabledBtn,
-                              ]}
-                              disabled={Boolean(recordingDoseKey)}
-                              onPress={() =>
-                                handleRecordDose(med, 'skipped', getCurrentTimeSlot())
-                              }
-                            >
-                              <Text style={styles.skipBtnText}>Skip</Text>
-                            </TouchableOpacity>
-                          </View>
-                        </View>
-                      )}
+                        });
+                      })()}
                     </View>
                   )}
 

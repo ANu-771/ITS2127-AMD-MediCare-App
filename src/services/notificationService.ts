@@ -17,7 +17,11 @@ import {
   type NotificationResponse,
 } from 'expo-notifications';
 import { Platform } from 'react-native';
-import { addDaysToDateKey, formatLocalDateKey } from '@/services/adherenceService';
+import {
+  addDaysToDateKey,
+  formatLocalDateKey,
+  generateScheduledSlotsInRange,
+} from '@/services/scheduleService';
 import {
   formatAppointmentDate,
   formatAppointmentTime,
@@ -73,60 +77,30 @@ if (Platform.OS !== 'web') {
   });
 }
 
-function parseTimeSlot(timeSlot: string): { hour: number; minute: number } | null {
-  const match = /^(\d{1,2}):(\d{2})$/.exec(timeSlot.trim());
-  if (!match) return null;
-  const hour = Number(match[1]);
-  const minute = Number(match[2]);
-  if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
-  return { hour, minute };
-}
-
-// Compute upcoming local reminder dates for the next 7 days (skips inactive, disabled, expired, PRN, and past times)
+// Compute upcoming local reminder dates for the next 7 days (supports fixed daily, Specific Times, and Custom Interval)
 export function buildUpcomingReminderSlots(
   medicine: Medicine,
   now: Date = new Date(),
   windowDays: number = ROLLING_WINDOW_DAYS
 ): ReminderSlot[] {
-  if (!medicine.isActive || !medicine.remindersEnabled) return [];
-  if (medicine.frequency === 'As Needed' || medicine.scheduledTimes.length === 0) {
+  if (!medicine.isActive || !medicine.remindersEnabled || windowDays <= 0) {
     return [];
   }
 
   const todayKey = formatLocalDateKey(now);
-  if (medicine.endDate && medicine.endDate < todayKey) {
-    return [];
-  }
+  const windowEndKey = addDaysToDateKey(todayKey, windowDays - 1);
+  const generated = generateScheduledSlotsInRange(medicine, todayKey, windowEndKey);
 
-  const uniqueTimes = Array.from(new Set(medicine.scheduledTimes));
-  const slots: ReminderSlot[] = [];
-
-  for (let offset = 0; offset < windowDays; offset++) {
-    const dateKey = addDaysToDateKey(todayKey, offset);
-    if (medicine.startDate && dateKey < medicine.startDate) continue;
-    if (medicine.endDate && dateKey > medicine.endDate) continue;
-
-    const [y, m, d] = dateKey.split('-').map(Number);
-
-    for (const timeSlot of uniqueTimes) {
-      const parsed = parseTimeSlot(timeSlot);
-      if (!parsed) continue;
-
-      const triggerDate = new Date(y, m - 1, d, parsed.hour, parsed.minute, 0, 0);
-      if (triggerDate.getTime() <= now.getTime()) continue;
-
-      slots.push({
-        medicineId: medicine.medicineId,
-        medicineName: medicine.medicineName,
-        dosage: medicine.dosage,
-        scheduledTime: timeSlot,
-        scheduledDateTime: `${dateKey}T${timeSlot}`,
-        triggerDate,
-      });
-    }
-  }
-
-  return slots;
+  return generated
+    .filter((slot) => slot.triggerDate.getTime() > now.getTime())
+    .map((slot) => ({
+      medicineId: medicine.medicineId,
+      medicineName: medicine.medicineName,
+      dosage: medicine.dosage,
+      scheduledTime: slot.time,
+      scheduledDateTime: slot.scheduledDateTime,
+      triggerDate: slot.triggerDate,
+    }));
 }
 
 // Pick the best upcoming reminder trigger (default 24h before, or earlier step if <24h away)

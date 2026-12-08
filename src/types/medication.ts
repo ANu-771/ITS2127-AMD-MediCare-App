@@ -5,6 +5,8 @@ export type IntakeFrequency =
   | 'Twice Daily'
   | 'Three Times Daily'
   | 'Four Times Daily'
+  | 'Custom Interval'
+  | 'Specific Times'
   | 'As Needed';
 
 export type DoseStatus = 'taken' | 'skipped' | 'missed';
@@ -24,21 +26,31 @@ export const INTAKE_FREQUENCIES: {
   defaultTimes: string[];
   helper: string;
 }[] = [
-  { value: 'Once Daily', defaultTimes: ['08:00'], helper: '1 dose/day (08:00)' },
+  { value: 'Once Daily', defaultTimes: ['08:00'], helper: '1 dose/day (08:00 AM)' },
   {
     value: 'Twice Daily',
     defaultTimes: ['08:00', '20:00'],
-    helper: '2 doses/day (08:00, 20:00)',
+    helper: '2 doses/day (08:00 AM, 08:00 PM)',
   },
   {
     value: 'Three Times Daily',
     defaultTimes: ['08:00', '14:00', '20:00'],
-    helper: '3 doses/day (08:00, 14:00, 20:00)',
+    helper: '3 doses/day (08:00 AM, 02:00 PM, 08:00 PM)',
   },
   {
     value: 'Four Times Daily',
     defaultTimes: ['08:00', '12:00', '16:00', '20:00'],
-    helper: '4 doses/day (08:00, 12:00, 16:00, 20:00)',
+    helper: '4 doses/day (08:00 AM, 12:00 PM, 04:00 PM, 08:00 PM)',
+  },
+  {
+    value: 'Custom Interval',
+    defaultTimes: [],
+    helper: 'Every N hours continuously from first dose time',
+  },
+  {
+    value: 'Specific Times',
+    defaultTimes: ['08:00'],
+    helper: 'Custom list of exact daily dose times',
   },
   { value: 'As Needed', defaultTimes: [], helper: 'PRN — record when taken' },
 ];
@@ -60,6 +72,8 @@ export interface Medicine {
   instructions: string;
   frequency: IntakeFrequency;
   scheduledTimes: string[]; // e.g. ['08:00', '20:00']
+  intervalHours?: number | null; // Used when frequency === 'Custom Interval' (1..24)
+  firstDoseTime?: string | null; // Used when frequency === 'Custom Interval' (HH:mm)
   startDate: string; // YYYY-MM-DD
   endDate: string | null; // YYYY-MM-DD or null for ongoing
   notes: string;
@@ -76,6 +90,8 @@ export interface CreateMedicineInput {
   instructions: string;
   frequency: IntakeFrequency;
   scheduledTimes?: string[];
+  intervalHours?: number | null;
+  firstDoseTime?: string | null;
   startDate: string;
   endDate?: string | null;
   notes?: string;

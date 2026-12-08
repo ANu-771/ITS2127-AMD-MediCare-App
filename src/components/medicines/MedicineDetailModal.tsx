@@ -16,6 +16,13 @@ import { BorderRadius } from '@/constants/theme/borderRadius';
 import { Card } from '@/components/common/Card';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
+import {
+  formatLocalDateKey,
+  formatMedicineScheduleSummary,
+  formatTime12Hour,
+  getScheduledTimesForDate,
+  isPrnMedicine,
+} from '@/services/scheduleService';
 import type { DoseLog, Medicine } from '@/types/medication';
 
 interface MedicineDetailModalProps {
@@ -60,6 +67,11 @@ export const MedicineDetailModal: React.FC<MedicineDetailModalProps> = ({
   if (!medicine) return null;
 
   const medicineLogs = doseLogs.filter((d) => d.medicineId === medicine.medicineId);
+  const todayTimes = getScheduledTimesForDate(
+    medicine,
+    formatLocalDateKey(new Date())
+  );
+  const scheduleSummary = formatMedicineScheduleSummary(medicine);
 
   return (
     <Modal
@@ -104,13 +116,22 @@ export const MedicineDetailModal: React.FC<MedicineDetailModalProps> = ({
             <View style={styles.divider} />
 
             <View style={styles.detailRow}>
-              <Text style={styles.detailLabel}>Scheduled Dose Times</Text>
-              <Text style={styles.detailValue}>
-                {medicine.scheduledTimes.length > 0
-                  ? medicine.scheduledTimes.join(', ')
-                  : 'As Needed (PRN)'}
-              </Text>
+              <Text style={styles.detailLabel}>Schedule</Text>
+              <Text style={styles.detailValue}>{scheduleSummary}</Text>
             </View>
+            {medicine.frequency === 'Custom Interval' && (
+              <>
+                <View style={styles.divider} />
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>Today&apos;s Scheduled Doses</Text>
+                  <Text style={styles.detailValue}>
+                    {todayTimes.length > 0
+                      ? todayTimes.map(formatTime12Hour).join(', ')
+                      : 'No doses due today'}
+                  </Text>
+                </View>
+              </>
+            )}
             <View style={styles.divider} />
 
             <View style={styles.detailRow}>
@@ -134,7 +155,7 @@ export const MedicineDetailModal: React.FC<MedicineDetailModalProps> = ({
               <Text style={styles.detailValue}>
                 {!medicine.isActive
                   ? 'Off (Medicine Inactive)'
-                  : medicine.frequency === 'As Needed'
+                  : isPrnMedicine(medicine)
                     ? 'Off (As Needed)'
                     : medicine.remindersEnabled
                       ? 'Enabled'

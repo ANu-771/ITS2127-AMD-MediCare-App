@@ -31,6 +31,15 @@ import {
   getDefaultTimesForFrequency,
   medicationValidation,
 } from '@/services/medicationService';
+import {
+  buildIntervalPreview,
+  formatTime12Hour,
+  normalizeAndSortTimes,
+  normalizeTimeString,
+} from '@/services/scheduleService';
+
+const INTERVAL_PRESETS = [4, 6, 8, 12, 24];
+const TIME_PRESETS = ['06:00', '08:00', '12:00', '18:00', '20:00'];
 
 interface MedicineFormModalProps {
   visible: boolean;
@@ -67,6 +76,19 @@ export const MedicineFormModal: React.FC<MedicineFormModalProps> = ({
   const [frequency, setFrequency] = useState<IntakeFrequency>(
     initialMedicine?.frequency ?? 'Once Daily'
   );
+  const [intervalHoursInput, setIntervalHoursInput] = useState(
+    initialMedicine?.intervalHours ? String(initialMedicine.intervalHours) : '6'
+  );
+  const [firstDoseTime, setFirstDoseTime] = useState(
+    initialMedicine?.firstDoseTime ?? '06:00'
+  );
+  const [customTimes, setCustomTimes] = useState<string[]>(
+    initialMedicine?.frequency === 'Specific Times'
+      ? normalizeAndSortTimes(initialMedicine.scheduledTimes)
+      : ['08:00']
+  );
+  const [newTimeInput, setNewTimeInput] = useState('');
+  const [timeInputError, setTimeInputError] = useState<string | null>(null);
   const [instructions, setInstructions] = useState(
     initialMedicine?.instructions ?? 'After Meal'
   );
@@ -81,12 +103,43 @@ export const MedicineFormModal: React.FC<MedicineFormModalProps> = ({
   );
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
+  const addSpecificTime = (rawValue: string) => {
+    const normalized = normalizeTimeString(rawValue);
+    if (!normalized) {
+      setTimeInputError('Use 24-hour HH:mm format (e.g. 07:00 or 19:30).');
+      return;
+    }
+    if (customTimes.includes(normalized)) {
+      setTimeInputError(`${formatTime12Hour(normalized)} is already added.`);
+      return;
+    }
+    const updated = normalizeAndSortTimes([...customTimes, normalized]);
+    setCustomTimes(updated);
+    setNewTimeInput('');
+    setTimeInputError(null);
+    if (fieldErrors.scheduledTimes) {
+      setFieldErrors((prev) => ({ ...prev, scheduledTimes: '' }));
+    }
+  };
+
+  const removeSpecificTime = (targetTime: string) => {
+    setCustomTimes((prev) => prev.filter((t) => t !== targetTime));
+  };
+
   const handleSave = async () => {
     if (isSubmitting) return;
+
+    const normalizedFirst = normalizeTimeString(firstDoseTime);
+    const parsedInterval = Number(intervalHoursInput.trim());
+    const sortedSpecific = normalizeAndSortTimes(customTimes);
 
     const errors = medicationValidation.validateMedicineForm({
       medicineName,
       dosage,
+      frequency,
+      intervalHours: frequency === 'Custom Interval' ? intervalHoursInput : null,
+      firstDoseTime: frequency === 'Custom Interval' ? firstDoseTime : null,
+      scheduledTimes: frequency === 'Specific Times' ? sortedSpecific : undefined,
       startDate,
       endDate: endDate || null,
     });
@@ -95,13 +148,29 @@ export const MedicineFormModal: React.FC<MedicineFormModalProps> = ({
       return;
     }
 
+    let scheduledTimes: string[] = [];
+    let intervalHours: number | null = null;
+    let savedFirstDoseTime: string | null = null;
+
+    if (frequency === 'Custom Interval') {
+      intervalHours = parsedInterval;
+      savedFirstDoseTime = normalizedFirst;
+      scheduledTimes = normalizedFirst ? [normalizedFirst] : [];
+    } else if (frequency === 'Specific Times') {
+      scheduledTimes = sortedSpecific;
+    } else {
+      scheduledTimes = getDefaultTimesForFrequency(frequency);
+    }
+
     await onSubmit({
       medicineName: medicineName.trim(),
       medicineType,
       dosage: dosage.trim(),
       instructions: instructions.trim(),
       frequency,
-      scheduledTimes: getDefaultTimesForFrequency(frequency),
+      scheduledTimes,
+      intervalHours,
+      firstDoseTime: savedFirstDoseTime,
       startDate: startDate.trim(),
       endDate: endDate.trim() ? endDate.trim() : null,
       notes: notes.trim(),
@@ -111,6 +180,11 @@ export const MedicineFormModal: React.FC<MedicineFormModalProps> = ({
   };
 
   const selectedFreqMeta = INTAKE_FREQUENCIES.find((f) => f.value === frequency);
+  const parsedPreviewInterval = Number(intervalHoursInput.trim());
+  const intervalPreview =
+    frequency === 'Custom Interval'
+      ? buildIntervalPreview(firstDoseTime, parsedPreviewInterval, 4)
+      : [];
 
   return (
     <Modal
@@ -213,6 +287,173 @@ export const MedicineFormModal: React.FC<MedicineFormModalProps> = ({
             </View>
             {selectedFreqMeta && (
               <Text style={styles.helperText}>Schedule: {selectedFreqMeta.helper}</Text>
+            )}
+
+            {frequency === 'Custom Interval' && (
+              <View style={styles.scheduleSection}>
+                <Text style={styles.label}>Interval in Hours (1–24) *</Text>
+                <View style={styles.chipRow}>
+                  {INTERVAL_PRESETS.map((hrs) => {
+                    const selected = intervalHoursInput.trim() === String(hrs);
+                    return (
+                      <TouchableOpacity
+                        key={hrs}
+                        style={[styles.chip, selected && styles.chipSelected]}
+                        onPress={() => {
+                          setIntervalHoursInput(String(hrs));
+                          if (fieldErrors.intervalHours) {
+                            setFieldErrors((prev) => ({ ...prev, intervalHours: '' }));
+                          }
+                        }}
+                        disabled={isSubmitting}
+                      >
+                        <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
+                          Every {hrs}h
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                <Input
+                  placeholder="Enter hours (e.g. 6)"
+                  keyboardType="number-pad"
+                  value={intervalHoursInput}
+                  onChangeText={(text) => {
+                    setIntervalHoursInput(text);
+                    if (fieldErrors.intervalHours) {
+                      setFieldErrors((prev) => ({ ...prev, intervalHours: '' }));
+                    }
+                  }}
+                  error={fieldErrors.intervalHours || undefined}
+                  editable={!isSubmitting}
+                />
+
+                <Text style={styles.label}>First Dose Time (HH:mm, 24-hour) *</Text>
+                <View style={styles.chipRow}>
+                  {TIME_PRESETS.slice(0, 4).map((t) => {
+                    const selected = normalizeTimeString(firstDoseTime) === t;
+                    return (
+                      <TouchableOpacity
+                        key={t}
+                        style={[styles.chip, selected && styles.chipSelected]}
+                        onPress={() => {
+                          setFirstDoseTime(t);
+                          if (fieldErrors.firstDoseTime) {
+                            setFieldErrors((prev) => ({ ...prev, firstDoseTime: '' }));
+                          }
+                        }}
+                        disabled={isSubmitting}
+                      >
+                        <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
+                          {formatTime12Hour(t)}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                <Input
+                  placeholder="06:00"
+                  value={firstDoseTime}
+                  onChangeText={(text) => {
+                    setFirstDoseTime(text);
+                    if (fieldErrors.firstDoseTime) {
+                      setFieldErrors((prev) => ({ ...prev, firstDoseTime: '' }));
+                    }
+                  }}
+                  error={fieldErrors.firstDoseTime || undefined}
+                  autoCapitalize="none"
+                  editable={!isSubmitting}
+                />
+
+                {intervalPreview.length > 0 && (
+                  <View style={styles.previewBox}>
+                    <Text style={styles.previewTitle}>
+                      Continuous Schedule Preview (Every {parsedPreviewInterval}h):
+                    </Text>
+                    <Text style={styles.previewText}>
+                      {intervalPreview
+                        .map((p) => (p.nextDay ? `${p.time} (+1 day)` : p.time))
+                        .join(' → ')}
+                    </Text>
+                  </View>
+                )}
+              </View>
+            )}
+
+            {frequency === 'Specific Times' && (
+              <View style={styles.scheduleSection}>
+                <Text style={styles.label}>Selected Daily Reminder Times *</Text>
+                <View style={styles.addTimeRow}>
+                  <View style={styles.addTimeInputWrap}>
+                    <Input
+                      placeholder="e.g. 07:00 or 19:30"
+                      value={newTimeInput}
+                      onChangeText={(text) => {
+                        setNewTimeInput(text);
+                        if (timeInputError) setTimeInputError(null);
+                      }}
+                      autoCapitalize="none"
+                      containerStyle={{ marginBottom: 0 }}
+                      editable={!isSubmitting}
+                    />
+                  </View>
+                  <Button
+                    title="+ Add"
+                    onPress={() => addSpecificTime(newTimeInput)}
+                    variant="secondary"
+                    size="sm"
+                    disabled={isSubmitting}
+                  />
+                </View>
+
+                {(timeInputError || fieldErrors.scheduledTimes) && (
+                  <Text style={styles.inlineErrorText}>
+                    {timeInputError || fieldErrors.scheduledTimes}
+                  </Text>
+                )}
+
+                <View style={[styles.chipRow, { marginTop: Spacing.sm }]}>
+                  {TIME_PRESETS.map((preset) => (
+                    <TouchableOpacity
+                      key={preset}
+                      style={styles.chip}
+                      onPress={() => addSpecificTime(preset)}
+                      disabled={isSubmitting}
+                    >
+                      <Text style={styles.chipText}>+ {formatTime12Hour(preset)}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+
+                {customTimes.length === 0 ? (
+                  <Text style={styles.emptyTimesText}>
+                    No times selected yet. Add at least one daily time.
+                  </Text>
+                ) : (
+                  <View style={styles.selectedTimesWrap}>
+                    {customTimes.map((t) => (
+                      <View key={t} style={styles.selectedTimePill}>
+                        <Text style={styles.selectedTimeText}>
+                          {formatTime12Hour(t)}
+                        </Text>
+                        <TouchableOpacity
+                          onPress={() => removeSpecificTime(t)}
+                          disabled={isSubmitting}
+                          accessibilityLabel={`Remove ${t}`}
+                        >
+                          <Ionicons
+                            name="close-circle"
+                            size={16}
+                            color={Colors.primaryDark}
+                          />
+                        </TouchableOpacity>
+                      </View>
+                    ))}
+                  </View>
+                )}
+              </View>
             )}
 
             <Text style={styles.label}>Instructions</Text>
@@ -449,6 +690,70 @@ const styles = StyleSheet.create({
   },
   saveButton: {
     marginBottom: Spacing.xl,
+  },
+  scheduleSection: {
+    backgroundColor: Colors.backgroundSecondary,
+    borderWidth: 1,
+    borderColor: Colors.border.default,
+    borderRadius: BorderRadius.md,
+    padding: Spacing.md,
+    marginBottom: Spacing.md,
+  },
+  previewBox: {
+    backgroundColor: Colors.primaryUltraLight,
+    borderWidth: 1,
+    borderColor: Colors.primaryMuted,
+    borderRadius: BorderRadius.sm,
+    padding: Spacing.sm,
+    marginTop: -Spacing.xs,
+  },
+  previewTitle: {
+    fontSize: Typography.fontSizes.xs,
+    fontWeight: Typography.fontWeights.semiBold,
+    color: Colors.primaryDark,
+    marginBottom: 2,
+  },
+  previewText: {
+    fontSize: Typography.fontSizes.xs,
+    color: Colors.text.primary,
+  },
+  addTimeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  addTimeInputWrap: {
+    flex: 1,
+  },
+  inlineErrorText: {
+    fontSize: Typography.fontSizes.xs,
+    color: Colors.status.error,
+    marginTop: Spacing.xs,
+  },
+  emptyTimesText: {
+    fontSize: Typography.fontSizes.xs,
+    color: Colors.text.muted,
+  },
+  selectedTimesWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.xs,
+  },
+  selectedTimePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: Colors.primaryUltraLight,
+    borderWidth: 1,
+    borderColor: Colors.primary,
+    borderRadius: BorderRadius.full,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 6,
+  },
+  selectedTimeText: {
+    fontSize: Typography.fontSizes.xs,
+    fontWeight: Typography.fontWeights.semiBold,
+    color: Colors.primaryDark,
   },
 });
 

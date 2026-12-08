@@ -1,3 +1,11 @@
+import {
+  addDaysToDateKey,
+  formatLocalDateKey,
+  formatLocalDateTimeKey,
+  generateScheduledSlotsInRange,
+  getScheduledTimesForDate,
+  isPrnMedicine,
+} from '@/services/scheduleService';
 import type {
   AdherenceRating,
   DailyAdherence,
@@ -6,6 +14,8 @@ import type {
   Medicine,
 } from '@/types/medication';
 
+export { addDaysToDateKey, formatLocalDateKey, formatLocalDateTimeKey };
+
 export interface OverdueDoseSlot {
   medicineId: string;
   medicineName: string;
@@ -13,33 +23,9 @@ export interface OverdueDoseSlot {
   scheduledDateTime: string;
 }
 
-export function formatLocalDateKey(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-export function formatLocalDateTimeKey(date: Date): string {
-  const hh = String(date.getHours()).padStart(2, '0');
-  const mm = String(date.getMinutes()).padStart(2, '0');
-  return `${formatLocalDateKey(date)}T${hh}:${mm}`;
-}
-
-export function addDaysToDateKey(dateKey: string, days: number): string {
-  const parts = dateKey.split('-').map(Number);
-  if (parts.length !== 3 || parts.some(Number.isNaN)) return dateKey;
-  const dt = new Date(parts[0], parts[1] - 1, parts[2] + days);
-  return formatLocalDateKey(dt);
-}
-
-// Check if a scheduled (non-PRN) medicine is active on the given local date
+// Check if a scheduled (non-PRN) medicine has due doses on the given local date
 export function isMedicineScheduledOnDate(med: Medicine, dateKey: string): boolean {
-  if (!med.isActive) return false;
-  if (med.frequency === 'As Needed' || med.scheduledTimes.length === 0) return false;
-  if (med.startDate && dateKey < med.startDate) return false;
-  if (med.endDate && dateKey > med.endDate) return false;
-  return true;
+  return getScheduledTimesForDate(med, dateKey).length > 0;
 }
 
 // Find past scheduled doses that do not yet have a Taken, Skipped, or Missed log
@@ -60,37 +46,22 @@ export function findOverdueScheduledDoses(
   const overdue: OverdueDoseSlot[] = [];
 
   for (const med of medicines) {
-    if (!med.isActive || med.frequency === 'As Needed' || med.scheduledTimes.length === 0) {
-      continue;
-    }
+    if (!med.isActive || isPrnMedicine(med)) continue;
 
-    const effectiveStart =
-      med.startDate && med.startDate > windowStart ? med.startDate : windowStart;
-    const effectiveEnd =
-      med.endDate && med.endDate < nowDateKey ? med.endDate : nowDateKey;
+    const slots = generateScheduledSlotsInRange(med, windowStart, nowDateKey);
+    for (const slot of slots) {
+      if (slot.scheduledDateTime >= nowDateTimeKey) continue;
 
-    if (effectiveStart > effectiveEnd) continue;
-
-    const uniqueTimes = Array.from(new Set(med.scheduledTimes));
-    let cursor = effectiveStart;
-    while (cursor <= effectiveEnd) {
-      for (const timeSlot of uniqueTimes) {
-        const scheduledDateTime = `${cursor}T${timeSlot}`;
-        // Skip current or future slots
-        if (scheduledDateTime >= nowDateTimeKey) continue;
-
-        const key = `${med.medicineId}__${scheduledDateTime}`;
-        if (!recordedKeys.has(key)) {
-          recordedKeys.add(key);
-          overdue.push({
-            medicineId: med.medicineId,
-            medicineName: med.medicineName,
-            dosage: med.dosage,
-            scheduledDateTime,
-          });
-        }
+      const key = `${med.medicineId}__${slot.scheduledDateTime}`;
+      if (!recordedKeys.has(key)) {
+        recordedKeys.add(key);
+        overdue.push({
+          medicineId: med.medicineId,
+          medicineName: med.medicineName,
+          dosage: med.dosage,
+          scheduledDateTime: slot.scheduledDateTime,
+        });
       }
-      cursor = addDaysToDateKey(cursor, 1);
     }
   }
 
@@ -128,9 +99,7 @@ export function calculateDailyAdherence(
   }
 
   const prnMedicineIds = new Set(
-    medicines
-      .filter((m) => m.frequency === 'As Needed' || m.scheduledTimes.length === 0)
-      .map((m) => m.medicineId)
+    medicines.filter((m) => isPrnMedicine(m)).map((m) => m.medicineId)
   );
 
   // Deduplicate recorded non-PRN logs for this day up to now
@@ -149,10 +118,10 @@ export function calculateDailyAdherence(
     }
   }
 
-  // Include due scheduled slots from active medicines that are past due even if not yet synced
+  // Include due scheduled slots for active medicines that are past due even if not yet synced
   for (const med of medicines) {
-    if (!isMedicineScheduledOnDate(med, dateKey)) continue;
-    for (const timeSlot of Array.from(new Set(med.scheduledTimes))) {
+    const dayTimes = getScheduledTimesForDate(med, dateKey);
+    for (const timeSlot of dayTimes) {
       const scheduledDateTime = `${dateKey}T${timeSlot}`;
       if (scheduledDateTime >= nowDateTimeKey) continue;
 

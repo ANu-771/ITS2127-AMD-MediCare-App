@@ -14,6 +14,11 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/services/firebase/config';
 import {
+  normalizeAndSortTimes,
+  normalizeTimeString,
+  parseLocalDateKey,
+} from '@/services/scheduleService';
+import {
   INTAKE_FREQUENCIES,
   type CreateMedicineInput,
   type IntakeFrequency,
@@ -51,9 +56,24 @@ export function getDefaultTimesForFrequency(frequency: IntakeFrequency): string[
 
 function mapDocToMedicine(docId: string, data: DocumentData): Medicine {
   const frequency = (data.frequency as IntakeFrequency) || 'Once Daily';
-  const scheduledTimes = Array.isArray(data.scheduledTimes)
+  const rawTimes = Array.isArray(data.scheduledTimes)
     ? data.scheduledTimes.filter((t): t is string => typeof t === 'string')
     : getDefaultTimesForFrequency(frequency);
+  const scheduledTimes =
+    frequency === 'Specific Times' ? normalizeAndSortTimes(rawTimes) : rawTimes;
+
+  const intervalHours =
+    typeof data.intervalHours === 'number' &&
+    Number.isInteger(data.intervalHours) &&
+    data.intervalHours >= 1 &&
+    data.intervalHours <= 24
+      ? data.intervalHours
+      : null;
+
+  const firstDoseTime =
+    typeof data.firstDoseTime === 'string'
+      ? normalizeTimeString(data.firstDoseTime)
+      : null;
 
   return {
     medicineId: typeof data.medicineId === 'string' && data.medicineId ? data.medicineId : docId,
@@ -64,6 +84,8 @@ function mapDocToMedicine(docId: string, data: DocumentData): Medicine {
     instructions: typeof data.instructions === 'string' ? data.instructions : '',
     frequency,
     scheduledTimes,
+    intervalHours,
+    firstDoseTime,
     startDate: typeof data.startDate === 'string' ? data.startDate : '',
     endDate: typeof data.endDate === 'string' && data.endDate ? data.endDate : null,
     notes: typeof data.notes === 'string' ? data.notes : '',
@@ -79,6 +101,10 @@ export const medicationValidation = {
   validateMedicineForm(input: {
     medicineName: string;
     dosage: string;
+    frequency?: IntakeFrequency;
+    intervalHours?: number | string | null;
+    firstDoseTime?: string | null;
+    scheduledTimes?: string[];
     startDate: string;
     endDate?: string | null;
   }): Record<string, string> {
@@ -92,18 +118,43 @@ export const medicationValidation = {
     }
     if (!input.startDate.trim()) {
       errors.startDate = 'Start date is required (YYYY-MM-DD).';
-    } else if (!/^\d{4}-\d{2}-\d{2}$/.test(input.startDate.trim())) {
-      errors.startDate = 'Use YYYY-MM-DD format (e.g. 2026-12-06).';
+    } else if (!parseLocalDateKey(input.startDate.trim())) {
+      errors.startDate = 'Use a valid YYYY-MM-DD date (e.g. 2026-12-06).';
     }
 
     if (input.endDate && input.endDate.trim()) {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(input.endDate.trim())) {
-        errors.endDate = 'Use YYYY-MM-DD format (e.g. 2026-12-20).';
+      if (!parseLocalDateKey(input.endDate.trim())) {
+        errors.endDate = 'Use a valid YYYY-MM-DD date (e.g. 2026-12-20).';
       } else if (
-        /^\d{4}-\d{2}-\d{2}$/.test(input.startDate.trim()) &&
+        parseLocalDateKey(input.startDate.trim()) &&
         input.endDate.trim() < input.startDate.trim()
       ) {
         errors.endDate = 'End date cannot be earlier than start date.';
+      }
+    }
+
+    if (input.frequency === 'Custom Interval') {
+      const numInterval =
+        typeof input.intervalHours === 'number'
+          ? input.intervalHours
+          : Number(String(input.intervalHours ?? '').trim());
+      if (
+        !Number.isInteger(numInterval) ||
+        numInterval < 1 ||
+        numInterval > 24
+      ) {
+        errors.intervalHours = 'Interval must be a whole number between 1 and 24 hours.';
+      }
+
+      if (!normalizeTimeString(input.firstDoseTime || '')) {
+        errors.firstDoseTime = 'Enter a valid 24-hour first dose time (e.g. 06:00).';
+      }
+    }
+
+    if (input.frequency === 'Specific Times') {
+      const validTimes = normalizeAndSortTimes(input.scheduledTimes || []);
+      if (validTimes.length === 0) {
+        errors.scheduledTimes = 'Add at least one valid daily reminder time.';
       }
     }
 
@@ -162,10 +213,51 @@ export const medicationService = {
 
     const docRef = doc(collection(db, MEDICINES_COLLECTION));
     const medicineId = docRef.id;
-    const scheduledTimes =
-      input.scheduledTimes && input.scheduledTimes.length > 0
-        ? input.scheduledTimes
-        : getDefaultTimesForFrequency(input.frequency);
+
+    let scheduledTimes: string[] = [];
+    let intervalHours: number | null = null;
+    let firstDoseTime: string | null = null;
+
+    if (input.frequency === 'Custom Interval') {
+      const normalizedFirst = normalizeTimeString(input.firstDoseTime || '');
+      const parsedInterval = Number(input.intervalHours);
+      if (
+        !normalizedFirst ||
+        !Number.isInteger(parsedInterval) ||
+        parsedInterval < 1 ||
+        parsedInterval > 24
+      ) {
+        throw new Error('Custom Interval requires a valid 1–24 hour interval and first dose time.');
+      }
+      intervalHours = parsedInterval;
+      firstDoseTime = normalizedFirst;
+      scheduledTimes = [normalizedFirst];
+    } else if (input.frequency === 'Specific Times') {
+      scheduledTimes = normalizeAndSortTimes(input.scheduledTimes || []);
+      if (scheduledTimes.length === 0) {
+        throw new Error('Specific Times requires at least one valid daily time.');
+      }
+    } else {
+      scheduledTimes =
+        input.scheduledTimes && input.scheduledTimes.length > 0
+          ? normalizeAndSortTimes(input.scheduledTimes)
+          : getDefaultTimesForFrequency(input.frequency);
+    }
+
+    const validationErrors = medicationValidation.validateMedicineForm({
+      medicineName: input.medicineName,
+      dosage: input.dosage,
+      frequency: input.frequency,
+      intervalHours,
+      firstDoseTime,
+      scheduledTimes,
+      startDate: input.startDate,
+      endDate: input.endDate,
+    });
+    const firstError = Object.values(validationErrors)[0];
+    if (firstError) {
+      throw new Error(firstError);
+    }
 
     const payload = {
       medicineId,
@@ -176,6 +268,8 @@ export const medicationService = {
       instructions: (input.instructions || '').trim(),
       frequency: input.frequency,
       scheduledTimes,
+      intervalHours,
+      firstDoseTime,
       startDate: input.startDate.trim(),
       endDate: input.endDate && input.endDate.trim() ? input.endDate.trim() : null,
       notes: (input.notes || '').trim(),
@@ -220,6 +314,59 @@ export const medicationService = {
       throw new Error('Permission denied: you can only edit your own medicines.');
     }
 
+    const current = mapDocToMedicine(medicineId, existingSnap.data());
+    const nextFrequency = updates.frequency ?? current.frequency;
+    const nextIntervalHours =
+      nextFrequency === 'Custom Interval'
+        ? updates.intervalHours !== undefined
+          ? updates.intervalHours
+          : current.intervalHours
+        : null;
+    const nextFirstDoseTime =
+      nextFrequency === 'Custom Interval'
+        ? normalizeTimeString(
+            (updates.firstDoseTime !== undefined
+              ? updates.firstDoseTime
+              : current.firstDoseTime) || ''
+          )
+        : null;
+
+    let nextScheduledTimes: string[] = [];
+    if (nextFrequency === 'Custom Interval') {
+      nextScheduledTimes = nextFirstDoseTime ? [nextFirstDoseTime] : [];
+    } else if (nextFrequency === 'Specific Times') {
+      nextScheduledTimes = normalizeAndSortTimes(
+        updates.scheduledTimes !== undefined
+          ? updates.scheduledTimes
+          : current.scheduledTimes
+      );
+    } else if (updates.frequency !== undefined) {
+      nextScheduledTimes =
+        updates.scheduledTimes !== undefined
+          ? normalizeAndSortTimes(updates.scheduledTimes)
+          : getDefaultTimesForFrequency(nextFrequency);
+    } else if (updates.scheduledTimes !== undefined) {
+      nextScheduledTimes = normalizeAndSortTimes(updates.scheduledTimes);
+    } else {
+      nextScheduledTimes = current.scheduledTimes;
+    }
+
+    const validationErrors = medicationValidation.validateMedicineForm({
+      medicineName: updates.medicineName ?? current.medicineName,
+      dosage: updates.dosage ?? current.dosage,
+      frequency: nextFrequency,
+      intervalHours: nextIntervalHours,
+      firstDoseTime: nextFirstDoseTime,
+      scheduledTimes: nextScheduledTimes,
+      startDate: updates.startDate ?? current.startDate,
+      endDate:
+        updates.endDate !== undefined ? updates.endDate : current.endDate,
+    });
+    const firstError = Object.values(validationErrors)[0];
+    if (firstError) {
+      throw new Error(firstError);
+    }
+
     const sanitizedUpdates: Record<string, unknown> = {
       updatedAt: serverTimestamp(),
     };
@@ -236,14 +383,16 @@ export const medicationService = {
     if (updates.instructions !== undefined) {
       sanitizedUpdates.instructions = updates.instructions.trim();
     }
-    if (updates.frequency !== undefined) {
-      sanitizedUpdates.frequency = updates.frequency;
-      sanitizedUpdates.scheduledTimes =
-        updates.scheduledTimes !== undefined
-          ? updates.scheduledTimes
-          : getDefaultTimesForFrequency(updates.frequency);
-    } else if (updates.scheduledTimes !== undefined) {
-      sanitizedUpdates.scheduledTimes = updates.scheduledTimes;
+    if (
+      updates.frequency !== undefined ||
+      updates.scheduledTimes !== undefined ||
+      updates.intervalHours !== undefined ||
+      updates.firstDoseTime !== undefined
+    ) {
+      sanitizedUpdates.frequency = nextFrequency;
+      sanitizedUpdates.scheduledTimes = nextScheduledTimes;
+      sanitizedUpdates.intervalHours = nextIntervalHours;
+      sanitizedUpdates.firstDoseTime = nextFirstDoseTime;
     }
     if (updates.startDate !== undefined) {
       sanitizedUpdates.startDate = updates.startDate.trim();
