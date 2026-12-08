@@ -870,7 +870,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: Spacing.xs,
+    gap: 4,
+    paddingHorizontal: Spacing.xs,
     paddingVertical: Spacing.sm,
     borderRadius: BorderRadius.md,
     backgroundColor: Colors.surfaceSubtle,
@@ -884,6 +885,7 @@ const styles = StyleSheet.create({
     fontSize: Typography.fontSizes.xs,
     fontWeight: Typography.fontWeights.semiBold,
     color: Colors.text.secondary,
+    flexShrink: 1,
   },
   tabPillTextActive: {
     color: Colors.primaryDark,

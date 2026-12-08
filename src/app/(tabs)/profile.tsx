@@ -406,7 +406,7 @@ export default function ProfileScreen() {
         <SafeAreaView style={styles.modalContainer}>
           <KeyboardAvoidingView
             style={styles.flex}
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           >
             <View style={styles.modalHeader}>
               <TouchableOpacity

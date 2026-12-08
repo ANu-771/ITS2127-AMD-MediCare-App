@@ -162,7 +162,7 @@ export const HealthFormModal: React.FC<HealthFormModalProps> = ({
       <SafeAreaView style={styles.container}>
         <KeyboardAvoidingView
           style={styles.flex}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
           <View style={styles.header}>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>

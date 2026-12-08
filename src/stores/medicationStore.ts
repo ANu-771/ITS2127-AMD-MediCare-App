@@ -39,6 +39,7 @@ function sortDoseLogsNewestFirst(logs: DoseLog[]): DoseLog[] {
 interface MedicationState {
   medicines: Medicine[];
   doseLogs: DoseLog[];
+  activeUserId: string | null;
   isLoading: boolean;
   isSubmitting: boolean;
   isReconciling: boolean;
@@ -71,6 +72,7 @@ interface MedicationState {
 export const useMedicationStore = create<MedicationState>((set, get) => ({
   medicines: [],
   doseLogs: [],
+  activeUserId: null,
   isLoading: false,
   isSubmitting: false,
   isReconciling: false,
@@ -81,12 +83,21 @@ export const useMedicationStore = create<MedicationState>((set, get) => ({
 
   loadMedicationData: async (userId: string) => {
     if (!userId) return;
-    set({ isLoading: true, error: null });
+    const isAccountSwitch =
+      get().activeUserId !== null && get().activeUserId !== userId;
+
+    set({
+      isLoading: true,
+      error: null,
+      activeUserId: userId,
+      ...(isAccountSwitch ? { medicines: [], doseLogs: [] } : {}),
+    });
     try {
       const [medicines, initialLogs] = await Promise.all([
         medicationService.getMedicines(userId),
         doseLogService.getDoseHistory(userId),
       ]);
+      if (get().activeUserId !== userId) return;
 
       // Check for overdue scheduled doses without overwriting existing records
       let mergedLogs = initialLogs;
@@ -96,6 +107,7 @@ export const useMedicationStore = create<MedicationState>((set, get) => ({
           medicines,
           initialLogs
         );
+        if (get().activeUserId !== userId) return;
         if (newlyMissed.length > 0) {
           mergedLogs = sortDoseLogsNewestFirst([...newlyMissed, ...initialLogs]);
         }
@@ -107,6 +119,7 @@ export const useMedicationStore = create<MedicationState>((set, get) => ({
         medicines,
         false
       );
+      if (get().activeUserId !== userId) return;
 
       set({
         medicines,
@@ -116,6 +129,7 @@ export const useMedicationStore = create<MedicationState>((set, get) => ({
         error: null,
       });
     } catch (err) {
+      if (get().activeUserId !== userId) return;
       set({
         isLoading: false,
         error: mapFirestoreError(err),
@@ -126,27 +140,31 @@ export const useMedicationStore = create<MedicationState>((set, get) => ({
   // Refresh overdue missed doses and 7-day reminders when returning to foreground
   syncOnForeground: async (userId: string) => {
     if (!userId || get().isReconciling || get().isLoading) return;
-    set({ isReconciling: true });
+    set({ isReconciling: true, activeUserId: userId });
     try {
       const medicines =
         get().medicines.length > 0
           ? get().medicines
           : await medicationService.getMedicines(userId);
+      if (get().activeUserId !== userId) return;
       const currentLogs =
         get().doseLogs.length > 0
           ? get().doseLogs
           : await doseLogService.getDoseHistory(userId);
+      if (get().activeUserId !== userId) return;
 
       const newlyMissed = await doseLogService.reconcileMissedDoses(
         userId,
         medicines,
         currentLogs
       );
+      if (get().activeUserId !== userId) return;
 
       const syncResult = await notificationService.syncAllMedicineReminders(
         medicines,
         false
       );
+      if (get().activeUserId !== userId) return;
 
       set((state) => ({
         medicines,
@@ -158,6 +176,7 @@ export const useMedicationStore = create<MedicationState>((set, get) => ({
         isReconciling: false,
       }));
     } catch {
+      if (get().activeUserId !== userId) return;
       set({ isReconciling: false });
     }
   },
@@ -288,6 +307,7 @@ export const useMedicationStore = create<MedicationState>((set, get) => ({
     set({
       medicines: [],
       doseLogs: [],
+      activeUserId: null,
       isLoading: false,
       isSubmitting: false,
       isReconciling: false,
