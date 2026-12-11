@@ -10,6 +10,14 @@ import type {
   UpdateMedicineInput,
 } from '@/types/medication';
 
+const LOAD_COOLDOWN_MS = 30000;
+const FOREGROUND_COOLDOWN_MS = 15000;
+
+// Track active async loads outside state so concurrent callers reuse one request
+let activeLoadForUser: { userId: string; promise: Promise<void> } | null = null;
+let lastLoadTimestamp = 0;
+let lastForegroundSyncTimestamp = 0;
+
 function mapFirestoreError(error: unknown): string {
   if (!error || typeof error !== 'object') {
     return 'An unexpected error occurred while syncing medication data.';
@@ -48,7 +56,7 @@ interface MedicationState {
   pendingNotificationMedicineId: string | null;
   error: string | null;
 
-  loadMedicationData: (userId: string) => Promise<void>;
+  loadMedicationData: (userId: string, force?: boolean) => Promise<void>;
   syncOnForeground: (userId: string) => Promise<void>;
   addMedicine: (userId: string, input: CreateMedicineInput) => Promise<Medicine | null>;
   updateMedicine: (
@@ -81,10 +89,27 @@ export const useMedicationStore = create<MedicationState>((set, get) => ({
   pendingNotificationMedicineId: null,
   error: null,
 
-  loadMedicationData: async (userId: string) => {
+  loadMedicationData: async (userId: string, force: boolean = false) => {
     if (!userId) return;
+
     const isAccountSwitch =
       get().activeUserId !== null && get().activeUserId !== userId;
+
+    // Reuse an already running load for the same user to avoid duplicate Firestore scans
+    if (!isAccountSwitch && activeLoadForUser?.userId === userId) {
+      return activeLoadForUser.promise;
+    }
+
+    // Skip redundant reloads right after switching tabs unless forced
+    const nowMs = Date.now();
+    if (
+      !force &&
+      !isAccountSwitch &&
+      get().activeUserId === userId &&
+      nowMs - lastLoadTimestamp < LOAD_COOLDOWN_MS
+    ) {
+      return;
+    }
 
     set({
       isLoading: true,
@@ -92,54 +117,85 @@ export const useMedicationStore = create<MedicationState>((set, get) => ({
       activeUserId: userId,
       ...(isAccountSwitch ? { medicines: [], doseLogs: [] } : {}),
     });
-    try {
-      const [medicines, initialLogs] = await Promise.all([
-        medicationService.getMedicines(userId),
-        doseLogService.getDoseHistory(userId),
-      ]);
-      if (get().activeUserId !== userId) return;
 
-      // Check for overdue scheduled doses without overwriting existing records
-      let mergedLogs = initialLogs;
+    const loadPromise = (async () => {
       try {
-        const newlyMissed = await doseLogService.reconcileMissedDoses(
-          userId,
+        const [medicines, initialLogs] = await Promise.all([
+          medicationService.getMedicines(userId),
+          doseLogService.getDoseHistory(userId),
+        ]);
+        if (get().activeUserId !== userId) return;
+
+        // Check for overdue scheduled doses without overwriting existing records
+        let mergedLogs = initialLogs;
+        try {
+          const newlyMissed = await doseLogService.reconcileMissedDoses(
+            userId,
+            medicines,
+            initialLogs
+          );
+          if (get().activeUserId !== userId) return;
+          if (newlyMissed.length > 0) {
+            mergedLogs = sortDoseLogsNewestFirst([...newlyMissed, ...initialLogs]);
+          }
+        } catch {
+          // Keep fetched logs if offline missed-dose sync fails
+        }
+
+        const syncResult = await notificationService.syncAllMedicineReminders(
           medicines,
-          initialLogs
+          false
         );
         if (get().activeUserId !== userId) return;
-        if (newlyMissed.length > 0) {
-          mergedLogs = sortDoseLogsNewestFirst([...newlyMissed, ...initialLogs]);
-        }
-      } catch {
-        // Keep fetched logs if offline missed-dose sync fails
+
+        lastLoadTimestamp = Date.now();
+        lastForegroundSyncTimestamp = lastLoadTimestamp;
+
+        set({
+          medicines,
+          doseLogs: mergedLogs,
+          reminderPermissionGranted: syncResult.permissionGranted,
+          isLoading: false,
+          error: null,
+        });
+      } catch (err) {
+        if (get().activeUserId !== userId) return;
+        set({
+          isLoading: false,
+          error: mapFirestoreError(err),
+        });
       }
+    })();
 
-      const syncResult = await notificationService.syncAllMedicineReminders(
-        medicines,
-        false
-      );
-      if (get().activeUserId !== userId) return;
-
-      set({
-        medicines,
-        doseLogs: mergedLogs,
-        reminderPermissionGranted: syncResult.permissionGranted,
-        isLoading: false,
-        error: null,
-      });
-    } catch (err) {
-      if (get().activeUserId !== userId) return;
-      set({
-        isLoading: false,
-        error: mapFirestoreError(err),
-      });
+    activeLoadForUser = { userId, promise: loadPromise };
+    try {
+      await loadPromise;
+    } finally {
+      if (activeLoadForUser?.promise === loadPromise) {
+        activeLoadForUser = null;
+      }
     }
   },
 
   // Refresh overdue missed doses and 7-day reminders when returning to foreground
   syncOnForeground: async (userId: string) => {
-    if (!userId || get().isReconciling || get().isLoading) return;
+    if (
+      !userId ||
+      get().isReconciling ||
+      get().isLoading ||
+      activeLoadForUser?.userId === userId
+    ) {
+      return;
+    }
+
+    const nowMs = Date.now();
+    if (
+      get().activeUserId === userId &&
+      nowMs - lastForegroundSyncTimestamp < FOREGROUND_COOLDOWN_MS
+    ) {
+      return;
+    }
+
     set({ isReconciling: true, activeUserId: userId });
     try {
       const medicines =
@@ -165,6 +221,8 @@ export const useMedicationStore = create<MedicationState>((set, get) => ({
         false
       );
       if (get().activeUserId !== userId) return;
+
+      lastForegroundSyncTimestamp = Date.now();
 
       set((state) => ({
         medicines,
@@ -303,6 +361,9 @@ export const useMedicationStore = create<MedicationState>((set, get) => ({
   clearError: () => set({ error: null }),
 
   reset: () => {
+    activeLoadForUser = null;
+    lastLoadTimestamp = 0;
+    lastForegroundSyncTimestamp = 0;
     notificationService.cancelAllReminders().catch(() => {});
     set({
       medicines: [],
