@@ -44,6 +44,32 @@ function sortDoseLogsNewestFirst(logs: DoseLog[]): DoseLog[] {
   });
 }
 
+// Keep user-recorded actions (taken/skipped) over auto-missed or older copies
+function pickPreferredDoseLog(a: DoseLog, b: DoseLog): DoseLog {
+  const rank = (s: DoseLog['status']) => (s === 'taken' || s === 'skipped' ? 2 : 1);
+  const rankA = rank(a.status);
+  const rankB = rank(b.status);
+  if (rankB !== rankA) {
+    return rankB > rankA ? b : a;
+  }
+  const timeA = a.recordedAt ? new Date(a.recordedAt).getTime() || 0 : 0;
+  const timeB = b.recordedAt ? new Date(b.recordedAt).getTime() || 0 : 0;
+  return timeB >= timeA ? b : a;
+}
+
+// Merge and deduplicate dose logs by doseId
+function mergeDoseLogsById(baseLogs: DoseLog[], incomingLogs: DoseLog[]): DoseLog[] {
+  const byId = new Map<string, DoseLog>();
+  for (const log of baseLogs) {
+    byId.set(log.doseId, log);
+  }
+  for (const log of incomingLogs) {
+    const existing = byId.get(log.doseId);
+    byId.set(log.doseId, existing ? pickPreferredDoseLog(existing, log) : log);
+  }
+  return sortDoseLogsNewestFirst(Array.from(byId.values()));
+}
+
 interface MedicationState {
   medicines: Medicine[];
   doseLogs: DoseLog[];
@@ -151,12 +177,19 @@ export const useMedicationStore = create<MedicationState>((set, get) => ({
         lastLoadTimestamp = Date.now();
         lastForegroundSyncTimestamp = lastLoadTimestamp;
 
-        set({
-          medicines,
-          doseLogs: mergedLogs,
-          reminderPermissionGranted: syncResult.permissionGranted,
-          isLoading: false,
-          error: null,
+        // Merge with latest in-store logs so concurrent Taken/Skipped actions aren't overwritten
+        const validMedIds = new Set(medicines.map((m) => m.medicineId));
+        set((state) => {
+          const currentActiveLogs = state.doseLogs.filter((l) =>
+            validMedIds.has(l.medicineId)
+          );
+          return {
+            medicines,
+            doseLogs: mergeDoseLogsById(mergedLogs, currentActiveLogs),
+            reminderPermissionGranted: syncResult.permissionGranted,
+            isLoading: false,
+            error: null,
+          };
         });
       } catch (err) {
         if (get().activeUserId !== userId) return;
@@ -228,7 +261,7 @@ export const useMedicationStore = create<MedicationState>((set, get) => ({
         medicines,
         doseLogs:
           newlyMissed.length > 0
-            ? sortDoseLogsNewestFirst([...newlyMissed, ...state.doseLogs])
+            ? mergeDoseLogsById(state.doseLogs, newlyMissed)
             : state.doseLogs,
         reminderPermissionGranted: syncResult.permissionGranted,
         isReconciling: false,
@@ -331,7 +364,7 @@ export const useMedicationStore = create<MedicationState>((set, get) => ({
     try {
       const createdLog = await doseLogService.recordDose(userId, input);
       set((state) => ({
-        doseLogs: sortDoseLogsNewestFirst([createdLog, ...state.doseLogs]),
+        doseLogs: mergeDoseLogsById(state.doseLogs, [createdLog]),
         recordingDoseKey: null,
         error: null,
       }));

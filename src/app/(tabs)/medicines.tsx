@@ -643,7 +643,7 @@ export default function MedicinesScreen() {
                                 </Text>
                               </View>
 
-                              {recorded ? (
+                              {recorded && recorded.status !== 'missed' ? (
                                 (() => {
                                   const meta = getDoseStatusMeta(recorded.status);
                                   return (
@@ -662,6 +662,19 @@ export default function MedicinesScreen() {
                                 })()
                               ) : (
                                 <View style={styles.doseBtnGroup}>
+                                  {recorded?.status === 'missed' && (
+                                    <Badge
+                                      label="Missed"
+                                      variant="error"
+                                      icon={
+                                        <Ionicons
+                                          name="alert-circle"
+                                          size={14}
+                                          color={Colors.status.errorText}
+                                        />
+                                      }
+                                    />
+                                  )}
                                   <TouchableOpacity
                                     style={[
                                       styles.doseActionBtn,
@@ -688,19 +701,21 @@ export default function MedicinesScreen() {
                                     )}
                                   </TouchableOpacity>
 
-                                  <TouchableOpacity
-                                    style={[
-                                      styles.doseActionBtn,
-                                      styles.skipBtn,
-                                      Boolean(recordingDoseKey) && styles.disabledBtn,
-                                    ]}
-                                    disabled={Boolean(recordingDoseKey)}
-                                    onPress={() =>
-                                      handleRecordDose(med, 'skipped', timeSlot)
-                                    }
-                                  >
-                                    <Text style={styles.skipBtnText}>Skip</Text>
-                                  </TouchableOpacity>
+                                  {recorded?.status !== 'missed' && (
+                                    <TouchableOpacity
+                                      style={[
+                                        styles.doseActionBtn,
+                                        styles.skipBtn,
+                                        Boolean(recordingDoseKey) && styles.disabledBtn,
+                                      ]}
+                                      disabled={Boolean(recordingDoseKey)}
+                                      onPress={() =>
+                                        handleRecordDose(med, 'skipped', timeSlot)
+                                      }
+                                    >
+                                      <Text style={styles.skipBtnText}>Skip</Text>
+                                    </TouchableOpacity>
+                                  )}
                                 </View>
                               )}
                             </View>

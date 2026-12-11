@@ -16,6 +16,8 @@ import type {
 
 export { addDaysToDateKey, formatLocalDateKey, formatLocalDateTimeKey };
 
+export const MISSED_DOSE_GRACE_MINUTES = 15;
+
 export interface OverdueDoseSlot {
   medicineId: string;
   medicineName: string;
@@ -28,7 +30,7 @@ export function isMedicineScheduledOnDate(med: Medicine, dateKey: string): boole
   return getScheduledTimesForDate(med, dateKey).length > 0;
 }
 
-// Find past scheduled doses that do not yet have a Taken, Skipped, or Missed log
+// Find past scheduled doses outside the 15-minute grace window with no Taken, Skipped, or Missed log
 export function findOverdueScheduledDoses(
   medicines: Medicine[],
   existingLogs: DoseLog[],
@@ -36,7 +38,8 @@ export function findOverdueScheduledDoses(
   lookbackDays: number = 30
 ): OverdueDoseSlot[] {
   const nowDateKey = formatLocalDateKey(now);
-  const nowDateTimeKey = formatLocalDateTimeKey(now);
+  const graceCutoff = new Date(now.getTime() - MISSED_DOSE_GRACE_MINUTES * 60 * 1000);
+  const cutoffDateTimeKey = formatLocalDateTimeKey(graceCutoff);
   const windowStart = addDaysToDateKey(nowDateKey, -lookbackDays);
 
   const recordedKeys = new Set(
@@ -50,7 +53,7 @@ export function findOverdueScheduledDoses(
 
     const slots = generateScheduledSlotsInRange(med, windowStart, nowDateKey);
     for (const slot of slots) {
-      if (slot.scheduledDateTime >= nowDateTimeKey) continue;
+      if (slot.scheduledDateTime >= cutoffDateTimeKey) continue;
 
       const key = `${med.medicineId}__${slot.scheduledDateTime}`;
       if (!recordedKeys.has(key)) {
@@ -84,6 +87,8 @@ export function calculateDailyAdherence(
 ): DailyAdherence {
   const nowDateKey = formatLocalDateKey(now);
   const nowDateTimeKey = formatLocalDateTimeKey(now);
+  const graceCutoff = new Date(now.getTime() - MISSED_DOSE_GRACE_MINUTES * 60 * 1000);
+  const cutoffDateTimeKey = formatLocalDateTimeKey(graceCutoff);
 
   if (dateKey > nowDateKey) {
     return {
@@ -118,12 +123,12 @@ export function calculateDailyAdherence(
     }
   }
 
-  // Include due scheduled slots for active medicines that are past due even if not yet synced
+  // Include due scheduled slots past the 15-minute grace window even if not yet synced
   for (const med of medicines) {
     const dayTimes = getScheduledTimesForDate(med, dateKey);
     for (const timeSlot of dayTimes) {
       const scheduledDateTime = `${dateKey}T${timeSlot}`;
-      if (scheduledDateTime >= nowDateTimeKey) continue;
+      if (scheduledDateTime >= cutoffDateTimeKey) continue;
 
       const slotKey = `${med.medicineId}__${scheduledDateTime}`;
       if (!slotStatusMap.has(slotKey)) {

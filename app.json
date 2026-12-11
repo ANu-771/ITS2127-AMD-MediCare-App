@@ -13,14 +13,12 @@
     },
     "android": {
       "package": "com.medicare.app",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/images/app-icon.png"
       },
-      "predictiveBackGestureEnabled": false,
-      "permissions": [
-        "android.permission.RECORD_AUDIO"
-      ]
+      "predictiveBackGestureEnabled": false
     },
     "web": {
       "output": "static",
@@ -48,7 +46,8 @@
         "expo-image-picker",
         {
           "photosPermission": "Allow MediCare+ to access your photos to attach prescription images.",
-          "cameraPermission": "Allow MediCare+ to use your camera to scan and capture prescriptions."
+          "cameraPermission": "Allow MediCare+ to use your camera to scan and capture prescriptions.",
+          "microphonePermission": false
         }
       ],
       "@react-native-google-signin/google-signin"

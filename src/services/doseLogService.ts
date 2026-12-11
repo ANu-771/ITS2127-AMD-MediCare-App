@@ -129,6 +129,8 @@ export const doseLogService = {
     const trimmedNotes = input.notes?.trim();
 
     await runTransaction(db, async (transaction) => {
+      let isRecoveringMissed = false;
+
       const medSnap = await transaction.get(medRef);
       if (!medSnap.exists()) {
         throw new Error('Cannot record dose: medicine not found.');
@@ -140,7 +142,27 @@ export const doseLogService = {
       const existingDoseSnap = await transaction.get(doseRef);
       if (existingDoseSnap.exists()) {
         const existingStatus = existingDoseSnap.data().status || 'recorded';
-        throw new DuplicateDoseError(scheduledDateTime, existingStatus);
+        // Allow updating an auto-missed record when the patient marks Taken or Skipped
+        const canUpdateMissed =
+          existingStatus === 'missed' &&
+          (input.status === 'taken' || input.status === 'skipped');
+
+        if (!canUpdateMissed) {
+          throw new DuplicateDoseError(scheduledDateTime, existingStatus);
+        }
+        isRecoveringMissed = true;
+      }
+
+      if (isRecoveringMissed) {
+        const updatePayload: Record<string, unknown> = {
+          status: input.status,
+          recordedAt: serverTimestamp(),
+        };
+        if (trimmedNotes) {
+          updatePayload.notes = trimmedNotes;
+        }
+        transaction.update(doseRef, updatePayload);
+        return;
       }
 
       const payload: Record<string, unknown> = {
