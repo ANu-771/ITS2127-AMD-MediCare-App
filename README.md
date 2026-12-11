@@ -101,22 +101,6 @@ MediCare+ uses **Firebase as a Backend-as-a-Service (BaaS)** directly from the R
 - **Service Layer (`src/services/`):** Encapsulates validation, schedule slot generation (`scheduleService`), adherence math (`adherenceService`), local notifications (`notificationService`), and Firestore queries/transactions (`doseLogService`, `medicationService`, `healthService`, `appointmentService`, `profileService`).
 - **Cloud Layer (`firebase/`):** Firebase Authentication manages user identities while Cloud Firestore stores root collections (`users`, `medicines`, `doseLogs`, `healthRecords`, `appointments`) guarded by row-level Security Rules.
 
-```mermaid
-flowchart TD
-    UI["MediCare+ Mobile UI<br/>(React Native + Expo Router + TypeScript)"]
-    Z["Zustand Global Stores<br/>(auth, medication, health, appointment)"]
-    S["Domain Services<br/>(schedule, adherence, doseLog, health, appointment)"]
-    N["Expo Notifications + AsyncStorage<br/>(Local Medicine & Appointment Reminders)"]
-    FA["Firebase Authentication<br/>(Email/Password Sessions)"]
-    FS["Cloud Firestore + Security Rules<br/>(users, medicines, doseLogs, healthRecords, appointments)"]
-
-    UI --> Z
-    Z --> S
-    S --> N
-    S --> FA
-    S --> FS
-```
-
 ---
 
 ## Project Structure
