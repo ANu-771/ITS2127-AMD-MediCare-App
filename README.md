@@ -32,7 +32,6 @@
 - [Installation and Setup](#installation-and-setup)
 - [Android APK](#android-apk)
 - [Security](#security)
-- [Author](#author)
 - [License](#license)
 
 ---
@@ -199,13 +198,6 @@ MediCare+ implements client and database safeguards tailored to personal healthc
 - **Owner-Only Firestore Security Rules:** Rules in [firebase/firestore.rules](firebase/firestore.rules) require `request.auth != null`, restrict `users/{userId}` to `request.auth.uid == userId`, restrict `medicines`, `doseLogs`, `healthRecords`, and `appointments` to `resource.data.userId == request.auth.uid`, enforce immutable `userId` and `createdAt` timestamps, and forbid storing `password` fields in Firestore.
 - **Deterministic Dose IDs & Transactions:** Dose records use `{userId}__{medicineId}__{slot}` inside Firestore transactions (`runTransaction`) to validate ownership and prevent duplicate dose logs.
 - **Route Guards & Logout Cleanup:** Unauthenticated users are redirected away from tab routes, store updates guard against account-switch async races (`activeUserId`), and signing out resets all Zustand domain stores and cancels scheduled local notifications for that user.
-
----
-
-## Author
-
-- **GitHub:** [ANu-771](https://github.com/ANu-771)
-- **Repository:** [ITS2127-AMD-MediCare-App](https://github.com/ANu-771/ITS2127-AMD-MediCare-App)
 
 ---
 
