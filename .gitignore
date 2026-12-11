@@ -42,3 +42,6 @@ example
 # generated native folders
 /ios
 /android
+
+# verification test scripts
+scripts/test-*.js
