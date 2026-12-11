@@ -45,3 +45,8 @@ example
 
 # verification test scripts
 scripts/test-*.js
+
+# local documentation and viva guides
+DOCUMENTATION.md
+MANUAL_TESTING_CHECKLIST.md
+VIVA_PREPARATION.md
