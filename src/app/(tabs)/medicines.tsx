@@ -175,7 +175,7 @@ export default function MedicinesScreen() {
   const handleRefresh = async () => {
     if (!uid) return;
     setRefreshing(true);
-    await loadMedicationData(uid);
+    await loadMedicationData(uid, true);
     setRefreshing(false);
   };
 
@@ -419,7 +419,7 @@ export default function MedicinesScreen() {
             <View style={styles.errorActions}>
               <Button
                 title="Retry"
-                onPress={() => uid && loadMedicationData(uid)}
+                onPress={() => uid && loadMedicationData(uid, true)}
                 variant="outline"
                 size="sm"
               />

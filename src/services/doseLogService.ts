@@ -17,6 +17,15 @@ import {
 const DOSE_LOGS_COLLECTION = 'doseLogs';
 const MEDICINES_COLLECTION = 'medicines';
 
+// Coalesce concurrent missed-dose runs per user so overlapping loads share one pass
+const activeReconcileByUser = new Map<string, Promise<DoseLog[]>>();
+
+function isAlreadyExistsError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const code = (error as { code?: string }).code;
+  return code === 'already-exists';
+}
+
 export class DuplicateDoseError extends Error {
   public readonly existingStatus: string;
 
@@ -170,6 +179,84 @@ export const doseLogService = {
     };
   },
 
+  // Record a missed dose only if no dose log already exists (atomic reads before write)
+  async recordMissedDoseIfAbsent(
+    userId: string,
+    input: {
+      medicineId: string;
+      medicineName: string;
+      dosage: string;
+      scheduledDateTime: string;
+    }
+  ): Promise<DoseLog | null> {
+    if (!userId || !input.medicineId || !input.scheduledDateTime.trim()) {
+      return null;
+    }
+
+    const scheduledDateTime = input.scheduledDateTime.trim();
+    const doseId = buildDeterministicDoseId(userId, input.medicineId, scheduledDateTime);
+    const doseRef = doc(db, DOSE_LOGS_COLLECTION, doseId);
+    const medRef = doc(db, MEDICINES_COLLECTION, input.medicineId);
+
+    let createdInTx = false;
+
+    try {
+      await runTransaction(db, async (transaction) => {
+        createdInTx = false;
+        // Perform all reads before any write inside the transaction
+        const [medSnap, existingDoseSnap] = await Promise.all([
+          transaction.get(medRef),
+          transaction.get(doseRef),
+        ]);
+
+        if (!medSnap.exists() || medSnap.data().userId !== userId) {
+          return;
+        }
+        if (existingDoseSnap.exists()) {
+          return;
+        }
+
+        createdInTx = true;
+        transaction.set(doseRef, {
+          doseId,
+          userId,
+          medicineId: input.medicineId,
+          medicineName: input.medicineName.trim() || medSnap.data().medicineName,
+          dosage: input.dosage.trim() || medSnap.data().dosage,
+          status: 'missed',
+          scheduledDateTime,
+          recordedAt: serverTimestamp(),
+        });
+      });
+    } catch (err) {
+      // Treat already-exists or duplicate errors as already processed without failing
+      if (err instanceof DuplicateDoseError || isAlreadyExistsError(err)) {
+        return null;
+      }
+      throw err;
+    }
+
+    if (!createdInTx) {
+      return null;
+    }
+
+    const savedSnap = await getDoc(doseRef);
+    if (savedSnap.exists()) {
+      return mapDocToDoseLog(doseId, savedSnap.data());
+    }
+
+    return {
+      doseId,
+      userId,
+      medicineId: input.medicineId,
+      medicineName: input.medicineName.trim(),
+      dosage: input.dosage.trim(),
+      status: 'missed',
+      scheduledDateTime,
+      recordedAt: new Date().toISOString(),
+    };
+  },
+
   // Create missed records for overdue scheduled doses without overwriting Taken or Skipped
   async reconcileMissedDoses(
     userId: string,
@@ -179,30 +266,50 @@ export const doseLogService = {
   ): Promise<DoseLog[]> {
     if (!userId || medicines.length === 0) return [];
 
-    const overdueSlots = findOverdueScheduledDoses(medicines, existingLogs, now);
-    if (overdueSlots.length === 0) return [];
+    const existingPromise = activeReconcileByUser.get(userId);
+    if (existingPromise) {
+      return existingPromise;
+    }
 
-    const newlyRecorded: DoseLog[] = [];
+    const runPromise = (async () => {
+      const overdueSlots = findOverdueScheduledDoses(medicines, existingLogs, now);
+      if (overdueSlots.length === 0) return [];
 
-    for (const slot of overdueSlots) {
-      try {
-        const created = await this.recordDose(userId, {
+      // Check fresh server/query logs so stale caller state never triggers duplicate writes
+      const freshLogs = await this.getDoseHistory(userId);
+      const existingKeys = new Set(
+        freshLogs.map((log) => `${log.medicineId}__${log.scheduledDateTime}`)
+      );
+
+      const newlyRecorded: DoseLog[] = [];
+
+      for (const slot of overdueSlots) {
+        const slotKey = `${slot.medicineId}__${slot.scheduledDateTime}`;
+        if (existingKeys.has(slotKey)) continue;
+
+        const created = await this.recordMissedDoseIfAbsent(userId, {
           medicineId: slot.medicineId,
           medicineName: slot.medicineName,
           dosage: slot.dosage,
-          status: 'missed',
           scheduledDateTime: slot.scheduledDateTime,
         });
-        newlyRecorded.push(created);
-      } catch (err) {
-        // Ignore duplicate errors if another request already recorded this dose
-        if (!(err instanceof DuplicateDoseError)) {
-          throw err;
+        if (created) {
+          existingKeys.add(slotKey);
+          newlyRecorded.push(created);
         }
       }
-    }
 
-    return newlyRecorded;
+      return newlyRecorded;
+    })();
+
+    activeReconcileByUser.set(userId, runPromise);
+    try {
+      return await runPromise;
+    } finally {
+      if (activeReconcileByUser.get(userId) === runPromise) {
+        activeReconcileByUser.delete(userId);
+      }
+    }
   },
 };
 

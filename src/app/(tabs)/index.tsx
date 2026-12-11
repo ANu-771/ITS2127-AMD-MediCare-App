@@ -113,7 +113,7 @@ export default function DashboardScreen() {
 
       lastLoadedRef.current = { uid: targetUid, timestamp: nowMs };
       await Promise.all([
-        loadMedicationData(targetUid),
+        loadMedicationData(targetUid, force),
         force ? refreshHealthRecords(targetUid) : loadHealthRecords(targetUid),
         force ? refreshAppointments(targetUid) : loadAppointments(targetUid),
       ]);
